@@ -53,7 +53,7 @@ def parse_run(stem: str) -> dict:
         elif kind == "message_update":
             event_body = event.get("assistantMessageEvent") or {}
             if event_body.get("type") == "toolcall_start":
-                name = (event_body.get("toolcall") or {}).get("name")
+                name = event_body.get("toolName")
                 if name:
                     tools[name] += 1
     start, end = RUNS / f"{stem}.start", RUNS / f"{stem}.end"
