@@ -12,6 +12,7 @@
 import CHoshiDicts
 import CxxStdlib
 import SwiftUI
+import UIKit
 
 struct UserConfig {
     var popupActionBar = false
@@ -148,6 +149,8 @@ struct PopupView: View {
     let isFullWidth: Bool
     let chapterId: ChapterIdentifier?
     let page: Int
+    /// The raw lookup term, used as the headword when handing off to an external dictionary.
+    let shirabeLookupTerm: String?
 //    let coverURL: URL?
 //    let documentTitle: String?
     var clearSelection: Bool
@@ -178,6 +181,7 @@ struct PopupView: View {
         isFullWidth: Bool,
         chapterId: ChapterIdentifier?,
         page: Int,
+        shirabeLookupTerm: String? = nil,
 //        coverURL: URL?,
 //        documentTitle: String?,
         clearSelection: Bool,
@@ -199,6 +203,7 @@ struct PopupView: View {
         self.isFullWidth = isFullWidth
         self.chapterId = chapterId
         self.page = page
+        self.shirabeLookupTerm = shirabeLookupTerm
 //        self.coverURL = coverURL
 //        self.documentTitle = documentTitle
         self.clearSelection = clearSelection
@@ -381,6 +386,9 @@ struct PopupView: View {
                         forwardCount = 0
                     }
                     return data
+                },
+                onShirabe: {
+                    openShirabeLookup()
                 }
             )
         }
@@ -412,6 +420,19 @@ struct PopupView: View {
             }
         }
         .ignoresSafeArea()
+    }
+
+    private func openShirabeLookup() {
+        guard
+            let term = shirabeLookupTerm?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !term.isEmpty,
+            let encoded = term.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+            let url = URL(string: "shirabelookup://search?w=\(encoded)"),
+            UIApplication.shared.canOpenURL(url)
+        else {
+            return
+        }
+        UIApplication.shared.open(url)
     }
 
     private func mineEntry(

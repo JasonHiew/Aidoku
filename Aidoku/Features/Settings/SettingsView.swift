@@ -222,6 +222,13 @@ extension SettingsView {
             case "Logs.display":
                 path.push(LogViewController())
 
+            case "Dictionary.lookupFromImage":
+                if #available(iOS 18.0, *) {
+                    let viewController = ScreenshotLookupViewController(image: nil)
+                    viewController.modalPresentationStyle = .overFullScreen
+                    path.present(viewController)
+                }
+
             case "Advanced.clearTrackedManga":
                 confirmAction(
                     title: NSLocalizedString("CLEAR_TRACKED_MANGA"),

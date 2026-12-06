@@ -8,6 +8,21 @@
 import CHoshiDicts
 import SwiftUI
 
+/// Supplies everything the dictionary popup needs from its host: a view to attach to, the bar
+/// visibility used for popup placement, and the identifiers the popup uses for mining.
+protocol DictionaryPopupHost: UIViewController {
+    var barsHidden: Bool { get }
+    var dictionarySourceKey: String { get }
+    var dictionaryMangaKey: String { get }
+    var dictionaryChapterKey: String { get }
+}
+
+extension ReaderViewController: DictionaryPopupHost {
+    var dictionarySourceKey: String { manga.sourceKey }
+    var dictionaryMangaKey: String { manga.key }
+    var dictionaryChapterKey: String { chapter.key }
+}
+
 final class ReaderDictionaryCoordinator {
     private final class PopupHitTestView: UIView {
         var popupFrame: CGRect = .zero
@@ -43,7 +58,7 @@ final class ReaderDictionaryCoordinator {
     }
 
     private let popupAnimationDuration: TimeInterval = 0.1
-    private weak var owner: ReaderViewController?
+    private weak var owner: (any DictionaryPopupHost)?
     private var popupControllers: [PopupController] = []
     private var lookupHighlightViews: [UIView] = []
     private weak var selectionHighlightView: UIView?
@@ -53,7 +68,7 @@ final class ReaderDictionaryCoordinator {
         !popupControllers.isEmpty
     }
 
-    init(owner: ReaderViewController) {
+    init(owner: any DictionaryPopupHost) {
         self.owner = owner
     }
 
@@ -121,8 +136,13 @@ final class ReaderDictionaryCoordinator {
             availableFrame: availableFrame,
             isVertical: isVertical,
             isFullWidth: layout.isFullWidth,
-            chapterId: .init(sourceKey: owner.manga.sourceKey, mangaKey: owner.manga.key, chapterKey: owner.chapter.key),
+            chapterId: .init(
+                sourceKey: owner.dictionarySourceKey,
+                mangaKey: owner.dictionaryMangaKey,
+                chapterKey: owner.dictionaryChapterKey
+            ),
             page: page,
+            shirabeLookupTerm: text,
             clearSelection: false,
             onTextSelected: { [weak self] selection in
                 guard let self else { return nil }

@@ -64,6 +64,10 @@
 	</array>
 	<key>ICLOUD_CONTAINER_ID</key>
 	<string>$(ICLOUD_CONTAINER_ID)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>shirabelookup</string>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

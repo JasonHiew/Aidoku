@@ -494,7 +494,17 @@ extension AppDelegate {
 
     func handleUrl(url: URL) {
         if url.scheme == "aidoku" { // aidoku://
-            if url.host == "addSourceList" { // addSourceList?url=
+            if url.host == "lookup" { // lookup?paste=0
+                if #available(iOS 18.0, *) {
+                    let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+                    let readsClipboard = components?.queryItems?.first(where: { $0.name == "paste" })?.value != "0"
+                    let viewController = ScreenshotLookupViewController(
+                        image: readsClipboard ? UIPasteboard.general.image : nil
+                    )
+                    viewController.modalPresentationStyle = .overFullScreen
+                    topViewController?.present(viewController, animated: true)
+                }
+            } else if url.host == "addSourceList" { // addSourceList?url=
                 let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
                 if
                     let listUrlString = components?.queryItems?.first(where: { $0.name == "url" })?.value,

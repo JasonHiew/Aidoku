@@ -178,6 +178,8 @@ struct PopupWebView: UIViewRepresentable {
     var onSwipeDismiss: (() -> Void)?
     var onRedirect: ((String) -> [[String: Any]])?
     var onKanjiRedirect: ((String) -> [String: Any]?)?
+    /// Hand-off to an external dictionary app; acts on the lookup headword, not the selection.
+    var onShirabe: (() -> Void)?
     var scrollViewBounces: Bool = false
     var isScrollEnabled: Bool = true
     var onContentHeightChanged: ((CGFloat) -> Void)?
@@ -344,7 +346,7 @@ struct PopupWebView: UIViewRepresentable {
                 }
 
                 let slotIndex = rect["slotIndex"] as? Int ?? 0
-                if kind != "audio", !AnkiManager.shared.cardFormats.indices.contains(slotIndex) {
+                if kind != "audio", kind != "shirabe", !AnkiManager.shared.cardFormats.indices.contains(slotIndex) {
                     continue
                 }
                 let state = rect["state"] as? String ?? "default"
@@ -385,6 +387,9 @@ struct PopupWebView: UIViewRepresentable {
             if kind == "audio" {
                 return UIImage(systemName: state == "error" ? "speaker.slash" : "speaker.wave.2", withConfiguration: config)
             }
+            if kind == "shirabe" {
+                return UIImage(systemName: "book", withConfiguration: config)
+            }
             if kind == "note" {
 //                let noteConfig = UIImage.SymbolConfiguration(pointSize: 9 * parent.scale, weight: .medium)
                 return UIImage(systemName: "magnifyingglass", withConfiguration: config)
@@ -405,6 +410,8 @@ struct PopupWebView: UIViewRepresentable {
             switch action.kind {
             case "audio":
                 webView?.evaluateJavaScript("playEntryAudio(\(action.entryIndex))")
+            case "shirabe":
+                parent.onShirabe?()
             case "note":
                 webView?.evaluateJavaScript("showNotesAtIndex(\(action.entryIndex), \(action.slotIndex))")
             default:
@@ -555,6 +562,7 @@ struct PopupWebView: UIViewRepresentable {
             <script>
                 window.scanNonJapaneseText = \(scanNonJapaneseText);
                 window.scanLength = \(scanLength);
+                window.shirabeLookupEnabled = \(onShirabe != nil);
                 window.installContentHeightObserver = function() {
                     if (window.contentHeightObserver) {
                         window.contentHeightObserver.disconnect();

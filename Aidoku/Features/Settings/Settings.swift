@@ -838,7 +838,24 @@ extension Settings {
                 )
             ]))
         )
-    ]
+    ] + dictionaryImageSettings
+
+    /// The screenshot lookup screen needs the iOS 18 OCR pipeline, so the row stays hidden below that.
+    private static let dictionaryImageSettings: [Setting] = {
+        guard #available(iOS 18.0, *) else { return [] }
+        return [
+            .init(
+                requires: AppSettings.dictionary.enable.key,
+                value: .group(.init(items: [
+                    .init(
+                        key: "Dictionary.lookupFromImage",
+                        title: NSLocalizedString("LOOK_UP_FROM_IMAGE"),
+                        value: .button(.init())
+                    )
+                ]))
+            )
+        ]
+    }()
 
     private static let advancedSettings: [Setting] = [
         .init(

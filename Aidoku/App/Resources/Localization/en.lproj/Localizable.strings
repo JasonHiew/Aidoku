@@ -12,6 +12,7 @@
 "CANCEL" = "Cancel";
 "OK" = "OK";
 "DONE" = "Done";
+"CLOSE" = "Close";
 "EDIT" = "Edit";
 "UNKNOWN" = "Unknown";
 "UNAVAILABLE" = "Unavailable";
@@ -621,6 +622,14 @@
 "FULL_WIDTH" = "Full Width";
 "DICTIONARY_POPUP_WIDTH" = "Popup Width";
 "DICTIONARY_POPUP_HEIGHT" = "Popup Height";
+"LOOK_UP_FROM_IMAGE" = "Look up from image";
+"PASTE_FROM_CLIPBOARD" = "Paste from clipboard";
+"CHOOSE_PHOTO" = "Choose photo";
+"NO_TEXT_FOUND" = "No text found";
+"SCREENSHOT_LOOKUP_ONE_LINE" = "1 line of text recognized";
+"SCREENSHOT_LOOKUP_LINES" = "%i lines of text recognized";
+"SCREENSHOT_LOOKUP_DISABLED_TEXT" = "Enable Dictionary Lookup in Settings to look up text from images.";
+"SCREENSHOT_LOOKUP_NO_CLIPBOARD_IMAGE" = "There is no image on the clipboard.";
 "TERM_DICTIONARIES" = "Term Dictionaries";
 "FREQUENCY_DICTIONARIES" = "Frequency Dictionaries";
 "PITCH_DICTIONARIES" = "Pitch Dictionaries";

@@ -1597,6 +1597,10 @@ function createEntryHeader(entry, idx) {
         buttonsContainer.appendChild(createButtonSlot('audio', idx, null));
     }
 
+    if (window.shirabeLookupEnabled) {
+        buttonsContainer.appendChild(createButtonSlot('shirabe', idx, null));
+    }
+
     header.appendChild(buttonsContainer);
     requestAnimationFrame(reportButtonRects);
     if (needsScroll) {
