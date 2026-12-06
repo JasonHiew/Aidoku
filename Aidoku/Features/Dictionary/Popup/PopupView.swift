@@ -424,8 +424,7 @@ struct PopupView: View {
 
     private func openShirabeLookup() {
         guard
-            let term = shirabeLookupTerm?.trimmingCharacters(in: .whitespacesAndNewlines),
-            !term.isEmpty,
+            let term = shirabeHeadword(),
             let encoded = term.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
             let url = URL(string: "shirabelookup://search?w=\(encoded)"),
             UIApplication.shared.canOpenURL(url)
@@ -433,6 +432,27 @@ struct PopupView: View {
             return
         }
         UIApplication.shared.open(url)
+    }
+
+    /// The headword to hand to an external dictionary.
+    ///
+    /// `shirabeLookupTerm` is the slice of the OCR line from the tapped character to the end of the
+    /// cluster, which is what the deinflection lookup wants and not a word. The resolved entries
+    /// carry the actual headword, so prefer the first entry's expression, then its matched text, and
+    /// only fall back to the raw term.
+    private func shirabeHeadword() -> String? {
+        let candidates = [
+            lookupEntries.first?["expression"] as? String,
+            lookupEntries.first?["matched"] as? String,
+            shirabeLookupTerm
+        ]
+        for candidate in candidates {
+            let term = candidate?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !term.isEmpty {
+                return term
+            }
+        }
+        return nil
     }
 
     private func mineEntry(

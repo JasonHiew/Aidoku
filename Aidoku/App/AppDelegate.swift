@@ -498,11 +498,7 @@ extension AppDelegate {
                 if #available(iOS 18.0, *) {
                     let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
                     let readsClipboard = components?.queryItems?.first(where: { $0.name == "paste" })?.value != "0"
-                    let viewController = ScreenshotLookupViewController(
-                        image: readsClipboard ? UIPasteboard.general.image : nil
-                    )
-                    viewController.modalPresentationStyle = .overFullScreen
-                    topViewController?.present(viewController, animated: true)
+                    presentScreenshotLookup(image: nil, autoPaste: readsClipboard)
                 }
             } else if url.host == "addSourceList" { // addSourceList?url=
                 let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
@@ -880,5 +876,87 @@ extension AppDelegate: @MainActor UNUserNotificationCenterDelegate {
             }
         }
         completionHandler()
+    }
+}
+
+// MARK: - Screenshot Lookup
+
+@available(iOS 18.0, *)
+extension AppDelegate {
+    /// 0.3s apart, so a launch that is still showing an alert can settle without stalling the request.
+    private static let screenshotLookupPresentAttempts = 20
+
+    /// Presents the lookup screen, or hands the screenshot to it when it is already on top.
+    ///
+    /// This is the only way the screen is opened: `aidoku://lookup`, `ScreenshotLookupIntent`, a
+    /// cold launch picked up in `SceneDelegate`, and the settings row all come through here.
+    ///
+    /// - Parameter attempt: retry counter, used while the window or a launch-time alert is in the way.
+    func presentScreenshotLookup(image: UIImage?, autoPaste: Bool = true, attempt: Int = 0) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                self?.presentScreenshotLookup(image: image, autoPaste: autoPaste, attempt: attempt)
+            }
+            return
+        }
+
+        // one screen, every request: a second lookup re-fills the screen instead of stacking
+        if let existing = presentedScreenshotLookup {
+            existing.setImage(image)
+            return
+        }
+
+        // retry while the window is not up yet, or while a launch-time alert is on top (a sheet
+        // presented over one is dismissed together with it)
+        let presenter = topViewController
+        let isBlocked = presenter == nil || presenter is UIAlertController
+        if isBlocked, attempt < Self.screenshotLookupPresentAttempts {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                self?.presentScreenshotLookup(image: image, autoPaste: autoPaste, attempt: attempt + 1)
+            }
+            return
+        }
+
+        presenter?.present(
+            ScreenshotLookupViewController.makePresentable(image: image, autoPaste: autoPaste),
+            animated: true
+        )
+    }
+
+    /// Consumes a screenshot stashed by `ScreenshotLookupIntent` and presents it, if there is one.
+    ///
+    /// The pending file is taken exactly once, so the intent's `perform()` and a cold launch cannot
+    /// present the same request twice.
+    func presentPendingScreenshotLookup() {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                self?.presentPendingScreenshotLookup()
+            }
+            return
+        }
+
+        guard let image = ScreenshotLookupHandoff.take() else { return }
+        presentScreenshotLookup(image: image)
+    }
+
+    /// The lookup screen if it is somewhere in the modal chain, looking through its navigation bar.
+    private var presentedScreenshotLookup: ScreenshotLookupViewController? {
+        var controller = UIApplication.shared.firstKeyWindow?.rootViewController
+        while let current = controller {
+            if let lookup = Self.screenshotLookup(in: current) {
+                return lookup
+            }
+            controller = current.presentedViewController
+        }
+        return nil
+    }
+
+    private static func screenshotLookup(in controller: UIViewController) -> ScreenshotLookupViewController? {
+        if let lookup = controller as? ScreenshotLookupViewController {
+            return lookup
+        }
+        return (controller as? UINavigationController)?.viewControllers
+            .compactMap { $0 as? ScreenshotLookupViewController }
+            .first
     }
 }

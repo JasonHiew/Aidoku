@@ -13,6 +13,11 @@ RUNS = Path("docs/experiment/pi-runs")
 
 def parse_run(stem: str) -> dict:
     log = RUNS / f"{stem}.jsonl"
+    if not log.exists() and (RUNS / f"{stem}.jsonl.gz").exists():
+        import gzip
+        import shutil
+        with gzip.open(RUNS / f"{stem}.jsonl.gz", "rb") as src, open(log, "wb") as dst:
+            shutil.copyfileobj(src, dst)
     usage = Counter()
     cost = 0.0
     tools = Counter()

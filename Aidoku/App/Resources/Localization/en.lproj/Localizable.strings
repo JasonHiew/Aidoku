@@ -12,7 +12,6 @@
 "CANCEL" = "Cancel";
 "OK" = "OK";
 "DONE" = "Done";
-"CLOSE" = "Close";
 "EDIT" = "Edit";
 "UNKNOWN" = "Unknown";
 "UNAVAILABLE" = "Unavailable";
@@ -623,9 +622,11 @@
 "DICTIONARY_POPUP_WIDTH" = "Popup Width";
 "DICTIONARY_POPUP_HEIGHT" = "Popup Height";
 "LOOK_UP_FROM_IMAGE" = "Look up from image";
+"LOOK_UP" = "Look Up";
 "PASTE_FROM_CLIPBOARD" = "Paste from clipboard";
 "CHOOSE_PHOTO" = "Choose photo";
 "NO_TEXT_FOUND" = "No text found";
+"SCREENSHOT_LOOKUP_EMPTY_TEXT" = "Paste a screenshot or choose a photo, then tap a line of text to look it up.";
 "SCREENSHOT_LOOKUP_ONE_LINE" = "1 line of text recognized";
 "SCREENSHOT_LOOKUP_LINES" = "%i lines of text recognized";
 "SCREENSHOT_LOOKUP_DISABLED_TEXT" = "Enable Dictionary Lookup in Settings to look up text from images.";

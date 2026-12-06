@@ -224,9 +224,7 @@ extension SettingsView {
 
             case "Dictionary.lookupFromImage":
                 if #available(iOS 18.0, *) {
-                    let viewController = ScreenshotLookupViewController(image: nil)
-                    viewController.modalPresentationStyle = .overFullScreen
-                    path.present(viewController)
+                    path.present(ScreenshotLookupViewController.makePresentable(image: nil))
                 }
 
             case "Advanced.clearTrackedManga":

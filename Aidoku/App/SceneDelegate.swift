@@ -68,6 +68,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         contentHideView.removeFromSuperview()
 
+        if #available(iOS 18.0, *) {
+            // a screenshot handed over by ScreenshotLookupIntent before the scene was connected;
+            // `take()` is one-shot, so this does nothing when perform() already presented
+            UIApplication.shared.appDelegate?.presentPendingScreenshotLookup()
+        }
+
         Task {
             await YearInReviewManager.shared.generateIfAvailable()
         }
