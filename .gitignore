@@ -21,3 +21,5 @@ build/
 # Xcode-Build-Server
 buildServer.json
 docs/experiment/pi-runs/*.jsonl
+ipa/
+*.ipa
