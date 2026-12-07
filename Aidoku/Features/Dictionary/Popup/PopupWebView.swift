@@ -178,8 +178,8 @@ struct PopupWebView: UIViewRepresentable {
     var onSwipeDismiss: (() -> Void)?
     var onRedirect: ((String) -> [[String: Any]])?
     var onKanjiRedirect: ((String) -> [String: Any]?)?
-    /// Hand-off to an external dictionary app; acts on the lookup headword, not the selection.
-    var onShirabe: (() -> Void)?
+    /// Hand-off to an external dictionary app, given the entry whose button was tapped.
+    var onShirabe: ((Int) -> Void)?
     var scrollViewBounces: Bool = false
     var isScrollEnabled: Bool = true
     var onContentHeightChanged: ((CGFloat) -> Void)?
@@ -411,7 +411,7 @@ struct PopupWebView: UIViewRepresentable {
             case "audio":
                 webView?.evaluateJavaScript("playEntryAudio(\(action.entryIndex))")
             case "shirabe":
-                parent.onShirabe?()
+                parent.onShirabe?(action.entryIndex)
             case "note":
                 webView?.evaluateJavaScript("showNotesAtIndex(\(action.entryIndex), \(action.slotIndex))")
             default:

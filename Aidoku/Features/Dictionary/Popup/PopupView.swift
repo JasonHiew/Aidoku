@@ -387,8 +387,8 @@ struct PopupView: View {
                     }
                     return data
                 },
-                onShirabe: {
-                    openShirabeLookup()
+                onShirabe: { entryIndex in
+                    openShirabeLookup(entryIndex: entryIndex)
                 }
             )
         }
@@ -422,9 +422,9 @@ struct PopupView: View {
         .ignoresSafeArea()
     }
 
-    private func openShirabeLookup() {
+    private func openShirabeLookup(entryIndex: Int) {
         guard
-            let term = shirabeHeadword(),
+            let term = shirabeHeadword(entryIndex: entryIndex),
             let encoded = term.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
             let url = URL(string: "shirabelookup://search?w=\(encoded)"),
             UIApplication.shared.canOpenURL(url)
@@ -438,12 +438,14 @@ struct PopupView: View {
     ///
     /// `shirabeLookupTerm` is the slice of the OCR line from the tapped character to the end of the
     /// cluster, which is what the deinflection lookup wants and not a word. The resolved entries
-    /// carry the actual headword, so prefer the first entry's expression, then its matched text, and
-    /// only fall back to the raw term.
-    private func shirabeHeadword() -> String? {
+    /// carry the actual headword, so use the entry whose button was tapped, then its matched text,
+    /// then the first entry, and only fall back to the raw term.
+    private func shirabeHeadword(entryIndex: Int) -> String? {
+        let entry: [String: Any]? = lookupEntries.indices.contains(entryIndex) ? lookupEntries[entryIndex] : nil
         let candidates = [
+            entry?["expression"] as? String,
+            entry?["matched"] as? String,
             lookupEntries.first?["expression"] as? String,
-            lookupEntries.first?["matched"] as? String,
             shirabeLookupTerm
         ]
         for candidate in candidates {
