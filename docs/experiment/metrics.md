@@ -31,7 +31,26 @@ not expose a per-turn counter. The review was a manual read of the whole diff pl
 (`path.present`, `Setting.init(requires:value:)` in AidokuRunner, `barsHidden`, `dismissAllPopups`,
 `observations`, `findText`'s aspect-fit maths).
 
-## CI
+## pi run, card 02 (the three defects he reported)
+
+- wall clock: 8 min 39 s, 65 turns, 77 tool calls — bash 56, read 10, edit 9, write 2
+- tokens: 102,484 input, 60,814 output, 3,855,872 cache read, 4,019,170 total
+- cost: $0.085
+- code: 7 files in `Aidoku/`, +375 / -93 (the screen rewrite is the bulk)
+- one fix was mine, not pi's: `static var title` had to be typed `LocalizedStringResource`, or
+  `ScreenshotLookupIntent` would not conform to `AppIntent`
+
+## CI v2
+
+- run 47719783985, commit `491e48f`, 5 min 54 s, success
+- artifact 14,921,803 bytes, sha256 `5066c21620bf31da299142b6bc22dfe6cf983112a95948d2db41da239d7bdb4d`
+- served at `https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-491e48f.ipa` (200,
+  `application/octet-stream`)
+- `Metadata.appintents` in the bundle carries `Look Up Screenshot` and `text.viewfinder`, so Shortcuts
+  has something to list; `en.lproj/Localizable.strings` carries `LOOK_UP` and
+  `SCREENSHOT_LOOKUP_EMPTY_TEXT`
+
+## CI v1
 
 - run 47714579460 (`Build and upload nightly ipa`, hosted `xcode-27`), commit `4419b84`
 - wall clock 8 min 31 s, ended 07:19 MYT, conclusion success

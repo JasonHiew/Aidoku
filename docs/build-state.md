@@ -1,29 +1,42 @@
 # Build state — Aidoku screenshot lookup
 
-Updated 2026-12-07 07:22 MYT. This file is read by the 08:30 status ping; keep it true.
+Updated 2026-12-07 08:16 MYT. This file is read by the status ping; keep it true.
 
-## Install this
+## Install this (v2)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-4419b84.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-491e48f.ipa`
 
-14.8 MB, sha256 `4dc3de2ce75bcbf5d81b5953470cb0324bdd7088306ad8c1cad9610a28c83d7a`, built from
-commit `4419b84` of `JasonHiew/Aidoku` branch `feature/screenshot-lookup` by CI run 47714579460.
+14.9 MB, sha256 `5066c21620bf31da299142b6bc22dfe6cf983112a95948d2db41da239d7bdb4d`, built from
+commit `491e48f` by CI run 47719783985 (5m54s, success).
 
-It keeps bundle id `app.aidoku.Aidoku` and version 0.9.1 (2), so installing it over the current
-Aidoku is an upgrade: library, sources, dictionary files and Anki settings stay. Export an Aidoku
-backup first (Settings → Backup) as insurance. Install it the same way the current build was
-installed.
+Bundle id `app.aidoku.Aidoku` 0.9.1 (2) unchanged, so it installs over the previous build as an
+upgrade.
 
-## Then make it reachable from the Action Button
+### What v2 changes
 
-1. Shortcuts → new shortcut "Lookup screenshot"
-2. Actions in order: **Take Screenshot** → **Copy to Clipboard** → **Open URLs** → `aidoku://lookup`
-3. Settings → Action Button → Shortcut → "Lookup screenshot"
-4. First run asks to allow pasting from another app. Settings → Apps → Aidoku → Paste from Other Apps
-   → Allow removes that prompt for good.
+- **Aidoku now appears in Shortcuts.** It ships an App Intent `ScreenshotLookupIntent` and an
+  `AppShortcutsProvider`, so the action is listed under Aidoku and can be bound straight to the
+  Action Button. `Metadata.appintents` in the built app carries it.
+- **The screen pastes by itself.** Opening it reads the clipboard on appearance when the caller
+  allows it, so the Action Button flow needs no second tap.
+- **A new request replaces the old one.** Running the shortcut again while the screen is open swaps
+  the image, dismisses the open popup and re-runs OCR instead of stacking a second screen.
+- **Shirabe gets the headword.** The button now sends the first dictionary entry's expression, not
+  the OCR slice from the tapped character to the end of the block.
+- **The screen looks like the app.** Page sheet with a navigation bar titled "Look Up" and a Done
+  button, `UnavailableView` empty and no-text states, tinted buttons.
 
-Without a shortcut the same screen is reachable from Settings → Dictionary → "Look up from image",
-which opens with Paste and Choose photo buttons.
+## Shortcut to create
+
+Either of these works; the first is the one to use because it passes the image directly and never
+touches the clipboard.
+
+1. Shortcuts → new shortcut → **Take Screenshot** → **Look Up Screenshot** (under Aidoku) →
+   Settings → Action Button → Shortcut → that shortcut.
+2. Fallback: **Take Screenshot** → **Copy to Clipboard** → **Open URLs** → `aidoku://lookup`.
+
+For the clipboard fallback, allow pasting once: Settings → Apps → Aidoku → Paste from Other Apps →
+Allow.
 
 ## Where the work is
 
