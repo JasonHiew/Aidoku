@@ -120,15 +120,23 @@ final class ScreenshotLookupViewController: UIViewController {
         return navigationController
     }
 
-    /// Hands a screenshot to a screen that is already on top, instead of presenting a second one.
-    func setImage(_ image: UIImage?) {
-        guard let image else { return }
+    /// A new request replaces what is on screen instead of stacking: the open popup closes and the
+    /// image, its OCR and the accessibility line are rebuilt for the newer screenshot. A request with
+    /// no image of its own reads the clipboard, which is how the Action Button arrives here.
+    func applyNewRequest(image: UIImage?) {
+        guard let newImage = image ?? clipboardImage() else { return }
         if isViewLoaded {
             dictionaryCoordinator.dismissAllPopups()
-            display(image)
+            display(newImage)
         } else {
-            self.image = image
+            self.image = newImage
         }
+    }
+
+    /// The clipboard image, when the caller allows reading it and there is one.
+    private func clipboardImage() -> UIImage? {
+        guard autoPaste, UIPasteboard.general.hasImages else { return nil }
+        return UIPasteboard.general.image
     }
 
     override func viewDidLoad() {

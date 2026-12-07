@@ -900,9 +900,9 @@ extension AppDelegate {
             return
         }
 
-        // one screen, every request: a second lookup re-fills the screen instead of stacking
+        // one screen, every request: a second lookup replaces what is on screen instead of stacking
         if let existing = presentedScreenshotLookup {
-            existing.setImage(image)
+            existing.applyNewRequest(image: image)
             return
         }
 
