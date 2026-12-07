@@ -15,9 +15,9 @@ import UIKit
 /// recognized line with `TextRecognizer.findText(at:in:imageSize:)`, the rects are converted into
 /// this view's coordinates, and the popup is handed to `ReaderDictionaryCoordinator.performLookup`.
 ///
-/// Chrome follows the rest of the app: a navigation bar with the title and a Done button, and
-/// `UnavailableView` for the empty and no-text states. Use `makePresentable(image:)` to open it, so
-/// every caller gets the same page sheet.
+/// It is presented full screen like the reader's page view, on black, and the image can be pinched
+/// to read small lettering before a word is tapped. `UnavailableView` covers the empty and no-text
+/// states. Use `makePresentable(image:)` so every caller gets the same screen.
 @available(iOS 18.0, *)
 final class ScreenshotLookupViewController: UIViewController {
     private var image: UIImage?
@@ -39,6 +39,45 @@ final class ScreenshotLookupViewController: UIViewController {
         view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleTap(_:))))
         view.translatesAutoresizingMaskIntoConstraints = false
         return view
+    }()
+
+    /// Full screen and pinch-zoomable, like the reader's page view, so small lettering can be read
+    /// before tapping it. At zoom 1 the image view is exactly the scroll view's size, which is what
+    /// keeps `findText`'s aspect-fit maths valid: both the tap point and the bounds stay in the image
+    /// view's own coordinate space no matter how far it is zoomed.
+    private lazy var scrollView: UIScrollView = {
+        let view = UIScrollView()
+        view.delegate = self
+        view.minimumZoomScale = 1
+        view.maximumZoomScale = 6
+        view.bouncesZoom = true
+        view.showsVerticalScrollIndicator = false
+        view.showsHorizontalScrollIndicator = false
+        view.contentInsetAdjustmentBehavior = .never
+        view.backgroundColor = .black
+        view.translatesAutoresizingMaskIntoConstraints = false
+        return view
+    }()
+
+    private lazy var closeButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.setImage(UIImage(systemName: "xmark"), for: .normal)
+        button.tintColor = .white
+        button.backgroundColor = UIColor(white: 1, alpha: 0.14)
+        button.layer.cornerRadius = 22
+        button.accessibilityLabel = NSLocalizedString("DONE")
+        button.addTarget(self, action: #selector(close), for: .touchUpInside)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        return button
+    }()
+
+    private lazy var titleLabel: UILabel = {
+        let label = UILabel()
+        label.text = NSLocalizedString("LOOK_UP")
+        label.font = .preferredFont(forTextStyle: .headline)
+        label.textColor = .white
+        label.translatesAutoresizingMaskIntoConstraints = false
+        return label
     }()
 
     private lazy var spinner: UIActivityIndicatorView = {
@@ -104,20 +143,20 @@ final class ScreenshotLookupViewController: UIViewController {
         self.autoPaste = autoPaste
         super.init(nibName: nil, bundle: nil)
         isModalInPresentation = false
+        // a reader-like black page, so the empty state's labels stay readable in light mode too
+        overrideUserInterfaceStyle = .dark
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// The app's modal chrome, so every entry point gets the same screen.
-    static func makePresentable(image: UIImage?, autoPaste: Bool = true) -> UINavigationController {
-        let navigationController = UINavigationController(
-            rootViewController: ScreenshotLookupViewController(image: image, autoPaste: autoPaste)
-        )
-        navigationController.modalPresentationStyle = .pageSheet
-        navigationController.sheetPresentationController?.prefersGrabberVisible = true
-        return navigationController
+    /// Full screen, like the reader: the image fills the screen and can be pinched to read small
+    /// lettering before a word is tapped.
+    static func makePresentable(image: UIImage?, autoPaste: Bool = true) -> ScreenshotLookupViewController {
+        let controller = ScreenshotLookupViewController(image: image, autoPaste: autoPaste)
+        controller.modalPresentationStyle = .fullScreen
+        return controller
     }
 
     /// A new request replaces what is on screen instead of stacking: the open popup closes and the
@@ -142,8 +181,7 @@ final class ScreenshotLookupViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        view.backgroundColor = .systemBackground
-        setUpNavigationItem()
+        view.backgroundColor = .black
         setUpLayout()
 
         if let image {
@@ -175,28 +213,40 @@ final class ScreenshotLookupViewController: UIViewController {
         display(pasted)
     }
 
-    private func setUpNavigationItem() {
-        title = NSLocalizedString("LOOK_UP")
-        navigationItem.largeTitleDisplayMode = .never
-
-        let doneItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(close))
-        doneItem.accessibilityLabel = NSLocalizedString("DONE")
-        navigationItem.rightBarButtonItem = doneItem
-    }
-
     private func setUpLayout() {
         addChild(stateController)
-        view.addSubview(imageView)
+        view.addSubview(scrollView)
+        scrollView.addSubview(imageView)
         view.addSubview(spinner)
         view.addSubview(stateStack)
+        view.addSubview(closeButton)
+        view.addSubview(titleLabel)
         stateController.didMove(toParent: self)
 
+        let frameGuide = scrollView.frameLayoutGuide
+        let contentGuide = scrollView.contentLayoutGuide
+
         NSLayoutConstraint.activate([
-            // the image sits inside the safe area so the navigation bar does not sit on top of it
-            imageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            imageView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            imageView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            imageView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            scrollView.topAnchor.constraint(equalTo: view.topAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            // the zoomed view is the image view itself, sized to the screen at zoom 1
+            imageView.topAnchor.constraint(equalTo: contentGuide.topAnchor),
+            imageView.leadingAnchor.constraint(equalTo: contentGuide.leadingAnchor),
+            imageView.trailingAnchor.constraint(equalTo: contentGuide.trailingAnchor),
+            imageView.bottomAnchor.constraint(equalTo: contentGuide.bottomAnchor),
+            imageView.widthAnchor.constraint(equalTo: frameGuide.widthAnchor),
+            imageView.heightAnchor.constraint(equalTo: frameGuide.heightAnchor),
+
+            closeButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
+            closeButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            closeButton.widthAnchor.constraint(equalToConstant: 44),
+            closeButton.heightAnchor.constraint(equalToConstant: 44),
+
+            titleLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            titleLabel.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
 
             spinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             spinner.centerYAnchor.constraint(equalTo: view.centerYAnchor),
@@ -206,6 +256,23 @@ final class ScreenshotLookupViewController: UIViewController {
             stateStack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -24),
             stateStack.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -24)
         ])
+
+        view.bringSubviewToFront(closeButton)
+        view.bringSubviewToFront(titleLabel)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        centerContent()
+    }
+
+    /// Keeps the page centred when the zoomed content is smaller than the screen.
+    private func centerContent() {
+        let horizontal = max((scrollView.bounds.width - scrollView.contentSize.width) / 2, 0)
+        let vertical = max((scrollView.bounds.height - scrollView.contentSize.height) / 2, 0)
+        let inset = UIEdgeInsets(top: vertical, left: horizontal, bottom: vertical, right: horizontal)
+        guard scrollView.contentInset != inset else { return }
+        scrollView.contentInset = inset
     }
 
     // MARK: - States
@@ -215,7 +282,7 @@ final class ScreenshotLookupViewController: UIViewController {
         spinner.stopAnimating()
         actionStack.isHidden = !showsActions
         stateStack.isHidden = false
-        imageView.isHidden = true
+        scrollView.isHidden = true
     }
 
     private func showEmptyState() {
@@ -226,12 +293,14 @@ final class ScreenshotLookupViewController: UIViewController {
 
     private func showImage() {
         stateStack.isHidden = true
+        scrollView.isHidden = false
         imageView.isHidden = false
     }
 
     private func display(_ image: UIImage) {
         self.image = image
 
+        scrollView.setZoomScale(1, animated: false)
         imageView.image = image
         imageView.accessibilityLabel = nil
         showImage()
@@ -347,6 +416,17 @@ final class ScreenshotLookupViewController: UIViewController {
     @objc private func close() {
         dictionaryCoordinator.dismissAllPopups()
         dismiss(animated: true)
+    }
+}
+
+@available(iOS 18.0, *)
+extension ScreenshotLookupViewController: UIScrollViewDelegate {
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? {
+        imageView
+    }
+
+    func scrollViewDidZoom(_ scrollView: UIScrollView) {
+        centerContent()
     }
 }
 
