@@ -2,15 +2,20 @@
 
 Updated 2026-12-07 08:16 MYT. This file is read by the status ping; keep it true.
 
-## Install this (v2)
+## Install this (v3)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-491e48f.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-e715985.ipa`
 
-14.9 MB, sha256 `5066c21620bf31da299142b6bc22dfe6cf983112a95948d2db41da239d7bdb4d`, built from
-commit `491e48f` by CI run 47719783985 (5m54s, success).
+14.9 MB, sha256 `ea0b4416023bd0b41cc700a8c554361f8a96356ae909ac418f497f0dd2a3bb00`, built from
+commit `e715985` by CI run 47721000480 (12m16s, success).
 
-Bundle id `app.aidoku.Aidoku` 0.9.1 (2) unchanged, so it installs over the previous build as an
-upgrade.
+Bundle id `app.aidoku.Aidoku` 0.9.1 (2) unchanged, so it installs over v2 as an upgrade.
+
+### v3
+
+- Each entry header's book button now sends **that entry's** headword. Tapping the book on the 浦部
+  header opens `shirabelookup://search?w=浦部`; the 浦 header sends 浦. Before, every book button sent
+  the first entry.
 
 ### What v2 changes
 

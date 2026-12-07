@@ -40,6 +40,13 @@ not expose a per-turn counter. The review was a manual read of the whole diff pl
 - one fix was mine, not pi's: `static var title` had to be typed `LocalizedStringResource`, or
   `ScreenshotLookupIntent` would not conform to `AppIntent`
 
+## CI v3
+
+- run 47721000480, commit `e715985`, 12 min 16 s, success (slower runner than v2)
+- artifact 14,922,443 bytes, sha256 `ea0b4416023bd0b41cc700a8c554361f8a96356ae909ac418f497f0dd2a3bb00`
+- served at `https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-e715985.ipa` (200)
+- `Metadata.appintents/extract.actionsdata` still carries `Look Up Screenshot` and `text.viewfinder`
+
 ## CI v2
 
 - run 47719783985, commit `491e48f`, 5 min 54 s, success
