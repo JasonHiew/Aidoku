@@ -125,7 +125,8 @@ extension TextRecognizer {
             let members = column.members.sorted { lhs, rhs in
                 let a = observations[lhs].boundingRect
                 let b = observations[rhs].boundingRect
-                if abs(a.midY - b.midY) > 0.004 { return a.midY < b.midY }
+                // Vision boxes are normalized with y up, so reading top to bottom is descending midY
+                if abs(a.midY - b.midY) > 0.004 { return a.midY > b.midY }
                 return a.midX > b.midX
             }
             ordered.append(contentsOf: members)
@@ -159,7 +160,8 @@ extension TextRecognizer {
             }
         }
 
-        rows.sort { $0.centerY < $1.centerY }
+        // Vision boxes are normalized with y up, so reading top to bottom is descending centerY
+        rows.sort { $0.centerY > $1.centerY }
 
         var ordered: [Int] = []
         for row in rows {
