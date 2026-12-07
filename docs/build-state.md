@@ -59,7 +59,12 @@ Allow.
 
 ## Where the work is
 
-- Fork: `JasonHiew/Aidoku` (public fork of `Aidoku/Aidoku`, GPL-3.0), branch `feature/screenshot-lookup`
+- Fork: `JasonHiew/Aidoku` (private fork of `Aidoku/Aidoku`, GPL-3.0), branch `feature/screenshot-lookup`
+- `main` still tracks upstream at `40e3311`, so upstream changes can be pulled as usual
+- Made private on 2026-12-07 at his request. Workflows stayed active, but private-repo macOS runners
+  are billed at $0.062/min against the plan's included compute, so an 8-minute archive costs about
+  $0.50 and roughly 20 to 25 builds fit in the Free plan's monthly allowance. Batch changes before
+  pushing rather than building per commit.
 - Local tree: `~/workspace/aidoku-ocr`
 - Card handed to pi: `docs/spec/card-01-screenshot-lookup.md`
 - Rules pi must follow in this fork: `AGENTS.md`
