@@ -40,6 +40,16 @@ not expose a per-turn counter. The review was a manual read of the whole diff pl
 - one fix was mine, not pi's: `static var title` had to be typed `LocalizedStringResource`, or
   `ScreenshotLookupIntent` would not conform to `AppIntent`
 
+## CI v5
+
+- run 47724471155, commit `b28191f`, 7 min 32 s, success
+- artifact 14,922,599 bytes, sha256 `777624d26b2ec56417f4d5f5a34b8eb00d80819b369abb0075847a778fc400ef`
+- served at `https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-b28191f.ipa` (200)
+
+## Housekeeping
+
+- v1, v2 and v3 IPAs deleted as superseded; v4 kept as the rollback beside v5
+
 ## CI v4
 
 - run 47723050307, commit `4c6a14a`, 7 min 39 s, success

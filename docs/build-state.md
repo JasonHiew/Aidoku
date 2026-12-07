@@ -2,14 +2,20 @@
 
 Updated 2026-12-07 08:16 MYT. This file is read by the status ping; keep it true.
 
-## Install this (v4)
+## Install this (v5)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-4c6a14a.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-b28191f.ipa`
 
-14.9 MB, sha256 `776baa670c71637e7f6195779717c8d287fdfdd51bedcd34bca04e18250bf103`, built from
-commit `4c6a14a` by CI run 47723050307 (7m39s, success).
+14.9 MB, sha256 `777624d26b2ec56417f4d5f5a34b8eb00d80819b369abb0075847a778fc400ef`, built from
+commit `b28191f` by CI run 47724471155 (7m32s, success).
 
-Bundle id `app.aidoku.Aidoku` 0.9.1 (2) unchanged, so it installs over v3 as an upgrade.
+### v5
+
+Bug in shared OCR code, not in the card: Vision's bounding boxes are normalized with **y up**
+(`normalizedImagePoint` does `1 - y`), so `orderVertical` and `orderHorizontal` were sorting every
+multi-observation cluster **bottom to top**. A `こんにちは` that Vision split in two was ordered
+`にちは, こん`, so tapping こ returned a one-observation slice: `こん`. Both sorts now go top to bottom.
+The reader gets the same fix, since it is the same function.
 
 ### v4
 
