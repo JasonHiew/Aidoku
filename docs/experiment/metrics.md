@@ -40,6 +40,19 @@ not expose a per-turn counter. The review was a manual read of the whole diff pl
 - one fix was mine, not pi's: `static var title` had to be typed `LocalizedStringResource`, or
   `ScreenshotLookupIntent` would not conform to `AppIntent`
 
+## CI v4
+
+- run 47723050307, commit `4c6a14a`, 7 min 39 s, success
+- artifact 14,920,954 bytes, sha256 `776baa670c71637e7f6195779717c8d287fdfdd51bedcd34bca04e18250bf103`
+- served at `https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-4c6a14a.ipa` (200)
+- bundle check again: `app.aidoku.Aidoku` 0.9.1 (2), `['shirabelookup']`, App Shortcut present
+
+## Housekeeping
+
+- v1 (`aidoku-ocr-4419b84.ipa`) and v2 (`aidoku-ocr-491e48f.ipa`) deleted from
+  `~/hermes-webui/static` on request, 29.7 MB freed
+- v3 (`aidoku-ocr-e715985.ipa`) kept as the rollback
+
 ## CI v3
 
 - run 47721000480, commit `e715985`, 12 min 16 s, success (slower runner than v2)

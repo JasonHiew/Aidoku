@@ -2,14 +2,22 @@
 
 Updated 2026-12-07 08:16 MYT. This file is read by the status ping; keep it true.
 
-## Install this (v3)
+## Install this (v4)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-e715985.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-4c6a14a.ipa`
 
-14.9 MB, sha256 `ea0b4416023bd0b41cc700a8c554361f8a96356ae909ac418f497f0dd2a3bb00`, built from
-commit `e715985` by CI run 47721000480 (12m16s, success).
+14.9 MB, sha256 `776baa670c71637e7f6195779717c8d287fdfdd51bedcd34bca04e18250bf103`, built from
+commit `4c6a14a` by CI run 47723050307 (7m39s, success).
 
-Bundle id `app.aidoku.Aidoku` 0.9.1 (2) unchanged, so it installs over v2 as an upgrade.
+Bundle id `app.aidoku.Aidoku` 0.9.1 (2) unchanged, so it installs over v3 as an upgrade.
+
+### v4
+
+- The lookup screen is now full screen and pinch-zoomable (up to 6x), black background, a floating
+  circular close button and the title over the page, the way the reader presents a page. At zoom 1
+  the image view is exactly the scroll view's size, so the tap-to-word maths is unchanged, and the
+  popup is anchored through the zoom transform.
+- v3's IPA stays at `aidoku-ocr-e715985.ipa` as the fallback. v1 and v2 were deleted.
 
 ### v3
 
