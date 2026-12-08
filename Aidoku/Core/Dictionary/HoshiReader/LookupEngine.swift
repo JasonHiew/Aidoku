@@ -103,7 +103,9 @@ class LookupEngine {
         lookback: Int = 4
     ) -> [LookupResult] {
         let characters = Array(window)
-        guard anchor > 0, anchor < characters.count else {
+        // anchor 0 means the tap was the first character of the window, which is the common case in
+        // a screenshot: the word still starts there, so the same covering rule decides it
+        guard anchor >= 0, anchor < characters.count else {
             return lookup(window, maxResults: maxResults, scanLength: scanLength, language: language)
         }
 

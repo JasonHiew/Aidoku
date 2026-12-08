@@ -72,14 +72,22 @@ final class ReaderDictionaryCoordinator {
         self.owner = owner
     }
 
+    /// What the last lookup was given and what won, for the screenshot screen to show briefly.
+    /// It exists because a lookup that picks the wrong word cannot be diagnosed from a screenshot of
+    /// the popup alone: the window, the anchor and the matched text decide it.
+    private(set) static var lastLookupTrace = ""
+
     /// Opens a popup for `text` on the host's view.
     ///
     /// - Parameter language: when non-nil, only results carrying a glossary from a dictionary in
     ///   that language are shown, which is what keeps a Chinese profile from answering with JMdict.
     ///   The reader passes nil and keeps every dictionary.
-    /// - Parameter anchorOffset: how many characters of `text` sit before the tapped one. Non-zero
-    ///   switches to `lookupCovering`, which tries every start within the window so a word the tap
-    ///   landed inside is still found; the reader passes zero and keeps the plain prefix lookup.
+    /// - Parameter anchorOffset: how many characters of `text` sit before the tapped one.
+    /// - Parameter usesWindow: `true` when `text` is a lookup window rather than the tapped slice.
+    ///   That switches to `lookupCovering`, which tries every start within the window so a word the
+    ///   tap landed inside is still found. It is a separate flag because a tap on the first
+    ///   character of a window has an offset of zero and still needs the covering rule; the reader
+    ///   passes `false` and keeps the plain prefix lookup.
     ///
     /// The popup always offers the hand-off button; `language` decides whether it opens Shirabe Jisho
     /// or Pleco.
@@ -90,6 +98,7 @@ final class ReaderDictionaryCoordinator {
         text: String,
         language: DictionarySettings.LookupLanguage? = nil,
         anchorOffset: Int = 0,
+        usesWindow: Bool = false,
         contextText: String? = nil,
         anchorRect: CGRect,
         charRects: [CGRect] = [],
@@ -98,17 +107,26 @@ final class ReaderDictionaryCoordinator {
     ) -> (openedPopup: Bool, matchedChars: Int) {
         guard let owner else { return (false, 0) }
 
-        let entries: [LookupResult] = anchorOffset > 0
-            ? LookupEngine.shared.lookupCovering(text, anchor: anchorOffset, language: language)
+        let entries: [LookupResult] = usesWindow
+            ? LookupEngine.shared.lookupCovering(
+                text,
+                anchor: max(anchorOffset, 0),
+                language: language
+            )
             : LookupEngine.shared.lookup(text, language: language)
-        guard !entries.isEmpty else { return (false, 0) }
+        guard !entries.isEmpty else {
+            Self.lastLookupTrace = "win=\(text) anchor=\(anchorOffset) → no results"
+            return (false, 0)
+        }
+        Self.lastLookupTrace = "win=\(text) anchor=\(anchorOffset) → "
+            + "\(String(entries[0].matched)) [\(String(entries[0].term.expression))]" 
         let sentence = contextText.flatMap { Self.sentence(containing: text, in: $0) } ?? text
         let clozeText = String(entries[0].matched)
         let clozeOffset = sentence.range(of: clozeText).map { NSRange($0, in: sentence).location }
 
         if !appendPopup {
             dismissAllPopups()
-            addLookupHighlight(for: entries, charRects: charRects)
+            addLookupHighlight(for: entries, text: text, charRects: charRects)
         }
 
         let popupID = UUID()
@@ -326,7 +344,14 @@ final class ReaderDictionaryCoordinator {
     }
 
     @available(iOS 18.0, *)
-    private func addLookupHighlight(for entries: [LookupResult], charRects: [CGRect]) {
+    /// - Parameter text: the window that was looked up, used to place the highlight: the matched
+    ///   word can start before the tapped character, so counting from the window's first character
+    ///   would draw the box over the wrong word.
+    private func addLookupHighlight(
+        for entries: [LookupResult],
+        text: String = "",
+        charRects: [CGRect]
+    ) {
         guard
             let owner,
             let matched = entries.first.flatMap({ String($0.matched) })
@@ -334,7 +359,11 @@ final class ReaderDictionaryCoordinator {
             return
         }
 
-        let rects = charRects.prefix(matched.count).map { $0.insetBy(dx: -2, dy: -2) }
+        let start = text.range(of: matched)
+            .map { text.distance(from: text.startIndex, to: $0.lowerBound) } ?? 0
+        guard start < charRects.count else { return }
+        let end = min(start + matched.count, charRects.count)
+        let rects = charRects[start..<end].map { $0.insetBy(dx: -2, dy: -2) }
         guard !rects.isEmpty else { return }
 
         let path = UIBezierPath()

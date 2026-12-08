@@ -470,16 +470,54 @@ final class ScreenshotLookupViewController: UIViewController {
         // Chinese words are short and the tap often lands inside one, so the lookup is handed the
         // widened window plus where the tap sits in it. Japanese keeps the plain slice: it reads
         // fine today and deinflection already covers a mid-compound tap.
-        let usesWindow = lookupLanguage.family == .chinese && result.windowAnchor > 0
+        // a tap on the first character of a word has an anchor of zero and still needs the covering
+        // rule, or 首页 tapped at 首 collapses to 首
+        let usesWindow = lookupLanguage.family != .japanese
         _ = dictionaryCoordinator.performLookup(
             text: usesWindow ? result.lookupWindow : result.text,
             language: lookupLanguage,
             anchorOffset: usesWindow ? result.windowAnchor : 0,
+            usesWindow: usesWindow,
             contextText: result.fullText,
             anchorRect: result.charRect,
             charRects: result.charRects,
             page: 0
         )
+        showTrace(ReaderDictionaryCoordinator.lastLookupTrace)
+    }
+
+    // MARK: - Trace
+
+    private var traceLabel: UILabel?
+
+    /// Shows what the lookup was handed for a few seconds. A tap that resolves to the wrong word
+    /// cannot be diagnosed from a screenshot of the popup, so the window, the anchor and the winner
+    /// are printed where a screenshot can catch them.
+    private func showTrace(_ trace: String) {
+        guard !trace.isEmpty else { return }
+        traceLabel?.removeFromSuperview()
+        let label = UILabel()
+        label.text = "  \(trace)  "
+        label.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        label.textColor = .white
+        label.backgroundColor = UIColor.black.withAlphaComponent(0.7)
+        label.numberOfLines = 0
+        label.layer.cornerRadius = 6
+        label.layer.masksToBounds = true
+        label.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 12),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -12),
+            label.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            label.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12)
+        ])
+        UIView.animate(withDuration: 0.4, delay: 5, options: []) {
+            label.alpha = 0
+        } completion: { _ in
+            label.removeFromSuperview()
+        }
+        traceLabel = label
     }
 
     // MARK: - Image Intake
