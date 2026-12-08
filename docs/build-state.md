@@ -2,12 +2,29 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v11)
+## Install this (v12)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-fc459f2.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-83b9191.ipa`
 
-14.98 MB, sha256 `4686d2cbf4724ff9623c9bb13875225687d39ecd900b6326c3789d562429cdd1`, commit `fc459f2`,
-CI run 48121504816, 7m3s build, success. Installs over v10 as an upgrade.
+14,985,993 bytes, sha256 `de0e07d24f973edddac2cd90926127e83c891b1d243a78bbfc569eb3975c3595`, commit `83b9191`,
+CI run 48129213853, success. Installs over v11 as an upgrade. Mac compile gate at the same commit:
+`** BUILD SUCCEEDED **`, zero errors.
+
+### v12 — a tap on the first character of a word resolves the word
+
+`lookupCovering` bailed out at `guard anchor > 0`, so a tap on the first character of a word fell
+back to the plain prefix lookup. That keeps every prefix match, and results are then regrouped by
+dictionary order: 首页 comes from Wenlin, 首 from Tuttle, so with Tuttle above Wenlin the popup led
+with 首. The covering rule now runs for every Chinese and Cantonese window, including anchor 0, and
+drops a one-character candidate when a real word covers the tap.
+
+The highlight was drawn with `charRects.prefix(matched.count)` while `charRects` only started at the
+tapped character, so it landed on the tapped character and the ones after it. The lookup window now
+carries `windowRects`, one rect per window character including the prefix, and the highlight starts
+where the matched word starts.
+
+The screenshot screen prints `win=<window> anchor=<n> → <matched> [<expression>]` for five seconds
+after a lookup, so a wrong resolution can be reported as a screenshot instead of a description.
 
 ### v11 — Cantonese is its own profile
 
@@ -88,6 +105,7 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
+| v12 | `83b9191` | anchor-0 covering rule, highlight over the word, trace chip | `aidoku-ocr-83b9191.ipa` |
 | v11 | `fc459f2` | Cantonese profile, CC-Canto retag | `aidoku-ocr-fc459f2.ipa` |
 | v10 | `a78983a` | Chinese covering lookup (tap inside a word) | `aidoku-ocr-v10-20261208.ipa` (rollback) |
 | v9 | `5cc8dd3` | family profiles, tag backfill, empty-filter fallback | `aidoku-ocr-5cc8dd3.ipa` (rollback) |
