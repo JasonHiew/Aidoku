@@ -23,6 +23,9 @@ final class ScreenshotLookupViewController: UIViewController {
     private var image: UIImage?
     private var recognizer: TextRecognizer?
     private var analysisTask: Task<Void, Never>?
+    /// The OCR language the current `recognizer` was built with, so a settings change can be told
+    /// apart from a sheet that was opened and closed again.
+    private var analysisLanguage: String?
     /// Read the clipboard as soon as the screen appears, unless the caller opted out (`paste=0`).
     private let autoPaste: Bool
     private var didAttemptAutoPaste = false
@@ -67,6 +70,20 @@ final class ScreenshotLookupViewController: UIViewController {
         button.layer.cornerRadius = 22
         button.accessibilityLabel = NSLocalizedString("DONE")
         button.addTarget(self, action: #selector(close), for: .touchUpInside)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        return button
+    }()
+
+    /// The AA button: dictionary settings only, the same chrome as the close button on the other
+    /// side of the title.
+    private lazy var settingsButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.setImage(UIImage(systemName: "textformat.size"), for: .normal)
+        button.tintColor = .white
+        button.backgroundColor = UIColor(white: 1, alpha: 0.14)
+        button.layer.cornerRadius = 22
+        button.accessibilityLabel = NSLocalizedString("DICTIONARY_SETTINGS")
+        button.addTarget(self, action: #selector(showDictionarySettings), for: .touchUpInside)
         button.translatesAutoresizingMaskIntoConstraints = false
         return button
     }()
@@ -220,6 +237,7 @@ final class ScreenshotLookupViewController: UIViewController {
         view.addSubview(spinner)
         view.addSubview(stateStack)
         view.addSubview(closeButton)
+        view.addSubview(settingsButton)
         view.addSubview(titleLabel)
         stateController.didMove(toParent: self)
 
@@ -245,6 +263,11 @@ final class ScreenshotLookupViewController: UIViewController {
             closeButton.widthAnchor.constraint(equalToConstant: 44),
             closeButton.heightAnchor.constraint(equalToConstant: 44),
 
+            settingsButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
+            settingsButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+            settingsButton.widthAnchor.constraint(equalToConstant: 44),
+            settingsButton.heightAnchor.constraint(equalToConstant: 44),
+
             titleLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             titleLabel.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
 
@@ -258,6 +281,7 @@ final class ScreenshotLookupViewController: UIViewController {
         ])
 
         view.bringSubviewToFront(closeButton)
+        view.bringSubviewToFront(settingsButton)
         view.bringSubviewToFront(titleLabel)
     }
 
@@ -331,11 +355,16 @@ final class ScreenshotLookupViewController: UIViewController {
         recognizer = nil
         spinner.startAnimating()
 
+        // the screenshot screen is the only host that pins the language: auto-detection answers with
+        // the Japanese dictionaries for Chinese text, which is what this setting exists to stop
+        let lookupLanguage = AppSettings.dictionary.lookupLanguage.get()
+        analysisLanguage = lookupLanguage.ocrLanguage
+
         analysisTask = Task { [weak self] in
             let recognizer = TextRecognizer()
             self?.recognizer = recognizer
 
-            await recognizer.analyze(image, language: nil)
+            await recognizer.analyze(image, language: lookupLanguage.ocrLanguage, forceLanguage: true)
 
             guard let self, !Task.isCancelled else { return }
             self.spinner.stopAnimating()
@@ -383,6 +412,7 @@ final class ScreenshotLookupViewController: UIViewController {
             contextText: result.fullText,
             anchorRect: result.charRect,
             charRects: result.charRects,
+            allowsShirabeLookup: AppSettings.dictionary.lookupLanguage.get().isJapanese,
             page: 0
         )
     }
@@ -417,6 +447,36 @@ final class ScreenshotLookupViewController: UIViewController {
         dictionaryCoordinator.dismissAllPopups()
         dismiss(animated: true)
     }
+
+    // MARK: - Settings
+
+    /// Presents the dictionary settings as a page sheet. Nothing else of the reader's settings sheet
+    /// comes along: the popup settings are here because they change the popup this screen opens, and
+    /// the dictionary list is reachable from it.
+    @objc private func showDictionarySettings() {
+        let view = DictionaryLookupSettingsView(onClose: { [weak self] in
+            self?.dictionarySettingsDidClose()
+        })
+        let controller = UIHostingController(rootView: view)
+        controller.modalPresentationStyle = .pageSheet
+        controller.sheetPresentationController?.prefersGrabberVisible = true
+        // the Done button calls the same handler itself; this covers a swipe-down dismissal
+        present(controller, animated: true) {
+            controller.presentationController?.delegate = self
+        }
+    }
+
+    /// Re-runs OCR when the lookup language was changed in the sheet, so the text on screen is
+    /// recognized in the language the dictionaries are now set up for, and when lookup was turned
+    /// off, so the screen stops offering taps that can no longer resolve. The second call after a
+    /// dismissal is a no-op because `analysisLanguage` has moved on.
+    private func dictionarySettingsDidClose() {
+        let isEnabled = AppSettings.dictionary.enable.get()
+        let languageChanged = AppSettings.dictionary.lookupLanguage.get().ocrLanguage != analysisLanguage
+        guard !isEnabled || languageChanged else { return }
+        dictionaryCoordinator.dismissAllPopups()
+        runAnalysis()
+    }
 }
 
 @available(iOS 18.0, *)
@@ -427,6 +487,13 @@ extension ScreenshotLookupViewController: UIScrollViewDelegate {
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
         centerContent()
+    }
+}
+
+@available(iOS 18.0, *)
+extension ScreenshotLookupViewController: UIAdaptivePresentationControllerDelegate {
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        dictionarySettingsDidClose()
     }
 }
 

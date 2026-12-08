@@ -387,8 +387,10 @@ struct PopupView: View {
                     }
                     return data
                 },
-                onShirabe: { entryIndex in
-                    openShirabeLookup(entryIndex: entryIndex)
+                // the book button is a hand-off to the external Shirabe dictionary app, which is
+                // Japanese only: without a term the popup hides it
+                onShirabe: shirabeLookupTerm.map { _ in
+                    { (entryIndex: Int) in openShirabeLookup(entryIndex: entryIndex) }
                 }
             )
         }

@@ -18,6 +18,12 @@ private struct SelectedDictionary: Identifiable {
     var id: UUID { info.id }
 }
 
+/// What a catalogue row is doing, so the row can replace its Download button with a spinner.
+private enum CatalogDownloadState: Equatable {
+    case downloading
+    case importing
+}
+
 @available(iOS 18.0, *)
 struct DictionaryListView: View {
     @State private var dictionaryManager = DictionaryManager.shared
@@ -26,6 +32,11 @@ struct DictionaryListView: View {
     @State private var importing = false
     @State private var showSafari = false
     @State private var showGetDictionaries = false
+
+    /// Catalogue downloads in flight, keyed by entry id, and the temp zips still being imported.
+    @State private var catalogDownloads: [String: CatalogDownloadState] = [:]
+    @State private var catalogTempFiles: [String: URL] = [:]
+    @State private var catalogFailures: [String: String] = [:]
 
     @StateObject private var dismissedInfo = UserDefaultsBool(key: AppSettings.flags.dismissedDictionaryInfo.key)
 
@@ -38,6 +49,23 @@ struct DictionaryListView: View {
             Section {
                 Button(NSLocalizedString("GET_RECOMMENDED_DICTIONARIES")) {
                     showGetDictionaries = true
+                }
+            }
+
+            // the built-in Chinese offer, above the installed dictionaries; entries disappear from it
+            // once their zip has been imported
+            let catalogEntries = DictionaryCatalog.chineseDictionaries.filter {
+                !DictionaryCatalog.isInstalled($0, in: dictionaryManager.termDictionaries)
+            }
+            if !catalogEntries.isEmpty {
+                Section {
+                    ForEach(catalogEntries) { entry in
+                        catalogRow(entry)
+                    }
+                } header: {
+                    Text(NSLocalizedString("CHINESE_DICTIONARIES"))
+                } footer: {
+                    Text(NSLocalizedString("CHINESE_DICTIONARIES_NOTE"))
                 }
             }
 
@@ -136,6 +164,13 @@ struct DictionaryListView: View {
         .sheet(isPresented: $showGetDictionaries) {
             DictionaryRecommendedListView()
         }
+        .onChange(of: dictionaryManager.isImporting) { _, isImporting in
+            // `importDictionary` returns while its detached import is still running, so the row state
+            // and the temp zip are cleaned up when the manager reports the import finished
+            if !isImporting {
+                finishCatalogImports()
+            }
+        }
     }
 
     var aboutSection: some View {
@@ -223,6 +258,94 @@ struct DictionaryListView: View {
         Task {
             await dictionaryManager.importDictionary(from: urls)
         }
+    }
+
+    // MARK: - Catalogue
+
+    func catalogRow(_ entry: DictionaryCatalogEntry) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.title)
+                        .foregroundStyle(.primary)
+                    Text(entry.subtitle + " · " + entry.approximateSize)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Text(entry.licenseNote)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if let state = catalogDownloads[entry.id] {
+                    let label = switch state {
+                        case .downloading: NSLocalizedString("DOWNLOADING_DICTIONARY")
+                        case .importing: NSLocalizedString("IMPORTING_DICTIONARY")
+                    }
+                    ProgressView()
+                        .accessibilityLabel(label)
+                } else {
+                    Button(NSLocalizedString("DOWNLOAD")) {
+                        download(entry)
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(dictionaryManager.isImporting || dictionaryManager.isUpdating)
+                }
+            }
+            if let failure = catalogFailures[entry.id] {
+                Text(failure)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    /// Downloads a catalogue zip into the temporary directory and hands it to the same importer the
+    /// document picker uses. The file is kept until `isImporting` drops, because the importer reads it
+    /// from a detached task that outlives this call.
+    func download(_ entry: DictionaryCatalogEntry) {
+        guard catalogDownloads[entry.id] == nil else { return }
+        catalogDownloads[entry.id] = .downloading
+        catalogFailures[entry.id] = nil
+
+        Task {
+            do {
+                let (downloadedURL, _) = try await URLSession.shared.download(from: entry.url)
+                // the importer is handed a zip path; a download's own temp file carries no extension
+                let zipURL = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+                    .appendingPathExtension("zip")
+                try FileManager.default.moveItem(at: downloadedURL, to: zipURL)
+                catalogTempFiles[entry.id] = zipURL
+                catalogDownloads[entry.id] = .importing
+                await dictionaryManager.importDictionary(from: [zipURL])
+                // a very fast failure can drop `isImporting` before the view sees it rise, which would
+                // leave the spinner up forever; the change below is the normal path
+                if !dictionaryManager.isImporting {
+                    finishCatalogImports()
+                }
+            } catch {
+                catalogDownloads[entry.id] = nil
+                catalogFailures[entry.id] = error.localizedDescription
+            }
+        }
+    }
+
+    /// Clears the row spinners and temp zips once the manager's import finishes, and reports the
+    /// entries that did not make it into the installed list.
+    func finishCatalogImports() {
+        for file in catalogTempFiles.values {
+            try? FileManager.default.removeItem(at: file)
+        }
+        catalogTempFiles.removeAll()
+
+        for id in catalogDownloads.keys where catalogDownloads[id] == .importing {
+            guard let entry = DictionaryCatalog.chineseDictionaries.first(where: { $0.id == id }) else { continue }
+            if !DictionaryCatalog.isInstalled(entry, in: dictionaryManager.termDictionaries) {
+                catalogFailures[id] = NSLocalizedString("DICTIONARY_IMPORT_FAILED")
+            }
+        }
+        catalogDownloads.removeAll()
     }
 }
 

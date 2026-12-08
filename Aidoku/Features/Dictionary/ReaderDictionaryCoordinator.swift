@@ -72,6 +72,11 @@ final class ReaderDictionaryCoordinator {
         self.owner = owner
     }
 
+    /// Opens a popup for `text` on the host's view.
+    ///
+    /// - Parameter allowsShirabeLookup: whether the popup offers the hand-off to the external
+    ///   Shirabe dictionary. It is Japanese only, so a host looking up another language passes
+    ///   false and the book button disappears.
     @available(iOS 18.0, *)
     @discardableResult
     @MainActor
@@ -81,6 +86,7 @@ final class ReaderDictionaryCoordinator {
         anchorRect: CGRect,
         charRects: [CGRect] = [],
         appendPopup: Bool = false,
+        allowsShirabeLookup: Bool = true,
         page: Int
     ) -> (openedPopup: Bool, matchedChars: Int) {
         guard let owner else { return (false, 0) }
@@ -142,7 +148,7 @@ final class ReaderDictionaryCoordinator {
                 chapterKey: owner.dictionaryChapterKey
             ),
             page: page,
-            shirabeLookupTerm: text,
+            shirabeLookupTerm: allowsShirabeLookup ? text : nil,
             clearSelection: false,
             onTextSelected: { [weak self] selection in
                 guard let self else { return nil }

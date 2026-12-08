@@ -14,6 +14,7 @@ struct DictionarySettings: Sendable {
             updateInterval,
             lastUpdate,
             lookupGesture,
+            lookupLanguage,
             textOverlayMode,
             restrictOCRLanguages,
             restrictedOCRLanguages,
@@ -32,6 +33,7 @@ struct DictionarySettings: Sendable {
         return nil
     })
     let lookupGesture = SettingsKey<LookupGesture>("Dictionary.lookupGesture", default: .singleTap)
+    let lookupLanguage = SettingsKey<LookupLanguage>("Dictionary.lookupLanguage", default: .japanese)
     let updateInterval = SettingsKey<UpdateInterval>("Dictionary.updateInterval", default: .never)
     let lastUpdate = SettingsKey<Date>("Dictionary.lastUpdate", default: Date.distantPast)
     let textOverlayMode = SettingsKey<Bool>("Dictionary.textOverlayMode", default: false)

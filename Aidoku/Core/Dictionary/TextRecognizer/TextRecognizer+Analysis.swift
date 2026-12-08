@@ -10,22 +10,34 @@ import Vision
 
 @available(iOS 18.0, *)
 extension TextRecognizer {
-    func analyze(_ image: UIImage, language: String?) async {
+    /// Runs OCR over `image`. `language` is only honoured when the reader's language restriction is
+    /// on, unless `forceLanguage` is set: then it pins the recognition language regardless, which is
+    /// what the screenshot lookup screen needs to answer with the right dictionary family.
+    func analyze(_ image: UIImage, language: String?, forceLanguage: Bool = false) async {
         guard let cgImage = image.cgImage else { return }
-        let recognizedObservations = await recognizeObservations(in: cgImage, language: language)
+        let recognizedObservations = await recognizeObservations(
+            in: cgImage,
+            language: language,
+            forceLanguage: forceLanguage
+        )
         guard !Task.isCancelled else { return }
         observations = recognizedObservations
         rebuildClusterCache()
     }
 
-    private func recognizeObservations(in cgImage: CGImage, language: String?) async -> [OCRObservation] {
+    private func recognizeObservations(
+        in cgImage: CGImage,
+        language: String?,
+        forceLanguage: Bool
+    ) async -> [OCRObservation] {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         let restrictOCRLanguages = AppSettings.dictionary.restrictOCRLanguages.get()
-        if restrictOCRLanguages, let language {
+        let pinLanguage = forceLanguage || restrictOCRLanguages
+        if pinLanguage, let language {
             request.recognitionLanguages = [Locale.Language(identifier: language)]
         }
-        request.automaticallyDetectsLanguage = !restrictOCRLanguages
+        request.automaticallyDetectsLanguage = !pinLanguage
         request.usesLanguageCorrection = true
 
         do {
