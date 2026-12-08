@@ -5,13 +5,21 @@
 //  Created by GameFuzzy on 12/8/26.
 //
 
+import UIKit
+
 extension DictionarySettings {
     /// The language the screenshot lookup screen pins OCR to, which also decides which dictionary
     /// family answers for the recognized text.
-    enum LookupLanguage: String, SettingsValue, CaseIterable {
+    enum LookupLanguage: String, SettingsValue, Codable, CaseIterable {
         case japanese = "ja"
         case simplifiedChinese = "zh-Hans"
         case traditionalChinese = "zh-Hant"
+
+        /// The external dictionary app the popup hands a headword to for this language.
+        enum ExternalDictionary {
+            case shirabe
+            case pleco
+        }
 
         var title: String {
             switch self {
@@ -30,9 +38,39 @@ extension DictionarySettings {
             }
         }
 
-        /// Shirabe is a Japanese dictionary app, so its button only belongs on Japanese lookups.
-        var isJapanese: Bool {
-            self == .japanese
+        /// Shirabe Jisho is the Japanese dictionary app, Pleco the Chinese one.
+        var externalDictionary: ExternalDictionary {
+            switch self {
+                case .japanese: .shirabe
+                case .simplifiedChinese, .traditionalChinese: .pleco
+            }
+        }
+
+        /// A URL that opens a search for `term` in this language's external dictionary app.
+        ///
+        /// Pleco's headword form (`df`) insists on one entry, so the search form (`s`) is used and
+        /// homonyms all appear. Both schemes are declared in `LSApplicationQueriesSchemes`.
+        func externalDictionaryURL(term: String) -> URL? {
+            guard let encoded = term.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else {
+                return nil
+            }
+            let string: String = switch externalDictionary {
+                case .shirabe: "shirabelookup://search?w=\(encoded)"
+                case .pleco: "plecoapi://x-callback-url/s?q=\(encoded)"
+            }
+            return URL(string: string)
+        }
+
+        /// The SF Symbol for the hand-off button.
+        ///
+        /// Checked against the running SDK instead of trusted: a symbol this iOS does not know would
+        /// leave an invisible button, so an unavailable name falls back to the book glyph.
+        var externalDictionarySymbol: String {
+            let name: String = switch externalDictionary {
+                case .shirabe: "book"
+                case .pleco: "character.book.closed"
+            }
+            return UIImage(systemName: name) == nil ? "book" : name
         }
     }
 }

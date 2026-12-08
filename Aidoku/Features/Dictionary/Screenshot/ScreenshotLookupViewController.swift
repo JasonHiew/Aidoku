@@ -29,6 +29,15 @@ final class ScreenshotLookupViewController: UIViewController {
     /// Read the clipboard as soon as the screen appears, unless the caller opted out (`paste=0`).
     private let autoPaste: Bool
     private var didAttemptAutoPaste = false
+    /// A per-session language, set by a shortcut or a `lang=` url, that replaces
+    /// `AppSettings.dictionary.lookupLanguage` for OCR and for result filtering. It is never
+    /// written back to the setting.
+    private var languageOverride: DictionarySettings.LookupLanguage?
+
+    /// The language this session recognises text in and filters lookup results by.
+    private var lookupLanguage: DictionarySettings.LookupLanguage {
+        languageOverride ?? AppSettings.dictionary.lookupLanguage.get()
+    }
 
     private lazy var dictionaryCoordinator = ReaderDictionaryCoordinator(owner: self)
 
@@ -187,9 +196,10 @@ final class ScreenshotLookupViewController: UIViewController {
         )
     }
 
-    init(image: UIImage?, autoPaste: Bool = true) {
+    init(image: UIImage?, autoPaste: Bool = true, language: DictionarySettings.LookupLanguage? = nil) {
         self.image = image
         self.autoPaste = autoPaste
+        self.languageOverride = language
         super.init(nibName: nil, bundle: nil)
         isModalInPresentation = false
         // a reader-like black page, so the empty state's labels stay readable in light mode too
@@ -202,8 +212,12 @@ final class ScreenshotLookupViewController: UIViewController {
 
     /// Full screen, like the reader: the image fills the screen and can be pinched to read small
     /// lettering before a word is tapped.
-    static func makePresentable(image: UIImage?, autoPaste: Bool = true) -> ScreenshotLookupViewController {
-        let controller = ScreenshotLookupViewController(image: image, autoPaste: autoPaste)
+    static func makePresentable(
+        image: UIImage?,
+        autoPaste: Bool = true,
+        language: DictionarySettings.LookupLanguage? = nil
+    ) -> ScreenshotLookupViewController {
+        let controller = ScreenshotLookupViewController(image: image, autoPaste: autoPaste, language: language)
         controller.modalPresentationStyle = .fullScreen
         return controller
     }
@@ -211,8 +225,22 @@ final class ScreenshotLookupViewController: UIViewController {
     /// A new request replaces what is on screen instead of stacking: the open popup closes and the
     /// image, its OCR and the accessibility line are rebuilt for the newer screenshot. A request with
     /// no image of its own reads the clipboard, which is how the Action Button arrives here.
-    func applyNewRequest(image: UIImage?) {
-        guard let newImage = image ?? clipboardImage() else { return }
+    ///
+    /// - Parameter language: the language the new request was made for, replacing the session's
+    ///   previous one. `nil` means no override, so the global lookup setting applies again.
+    func applyNewRequest(image: UIImage?, language: DictionarySettings.LookupLanguage? = nil) {
+        let previousLanguage = lookupLanguage
+        languageOverride = language
+
+        guard let newImage = image ?? clipboardImage() else {
+            // a request without an image still carries a language, so a Chinese shortcut pressed on
+            // the Japanese screen has to re-recognise what is already displayed
+            guard isViewLoaded, lookupLanguage != previousLanguage else { return }
+            dictionaryCoordinator.dismissAllPopups()
+            runAnalysis()
+            return
+        }
+
         if isViewLoaded {
             dictionaryCoordinator.dismissAllPopups()
             display(newImage)
@@ -388,8 +416,8 @@ final class ScreenshotLookupViewController: UIViewController {
         spinner.startAnimating()
 
         // the screenshot screen is the only host that pins the language: auto-detection answers with
-        // the Japanese dictionaries for Chinese text, which is what this setting exists to stop
-        let lookupLanguage = AppSettings.dictionary.lookupLanguage.get()
+        // the Japanese dictionaries for Chinese text, which is what the lookup language exists to stop
+        let lookupLanguage = self.lookupLanguage
         analysisLanguage = lookupLanguage.ocrLanguage
 
         analysisTask = Task { [weak self] in
@@ -441,10 +469,10 @@ final class ScreenshotLookupViewController: UIViewController {
 
         _ = dictionaryCoordinator.performLookup(
             text: result.text,
+            language: lookupLanguage,
             contextText: result.fullText,
             anchorRect: result.charRect,
             charRects: result.charRects,
-            allowsShirabeLookup: AppSettings.dictionary.lookupLanguage.get().isJapanese,
             page: 0
         )
     }
@@ -504,7 +532,7 @@ final class ScreenshotLookupViewController: UIViewController {
     /// dismissal is a no-op because `analysisLanguage` has moved on.
     private func dictionarySettingsDidClose() {
         let isEnabled = AppSettings.dictionary.enable.get()
-        let languageChanged = AppSettings.dictionary.lookupLanguage.get().ocrLanguage != analysisLanguage
+        let languageChanged = lookupLanguage.ocrLanguage != analysisLanguage
         guard !isEnabled || languageChanged else { return }
         dictionaryCoordinator.dismissAllPopups()
         runAnalysis()

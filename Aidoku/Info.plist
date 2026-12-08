@@ -67,6 +67,7 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>shirabelookup</string>
+		<string>plecoapi</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>

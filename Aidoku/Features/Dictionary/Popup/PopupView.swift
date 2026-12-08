@@ -151,6 +151,9 @@ struct PopupView: View {
     let page: Int
     /// The raw lookup term, used as the headword when handing off to an external dictionary.
     let shirabeLookupTerm: String?
+    /// The dictionary profile this popup belongs to. It filters the words looked up from inside the
+    /// popup; `nil` keeps every dictionary, which is what the reader passes.
+    let language: DictionarySettings.LookupLanguage?
 //    let coverURL: URL?
 //    let documentTitle: String?
     var clearSelection: Bool
@@ -182,6 +185,7 @@ struct PopupView: View {
         chapterId: ChapterIdentifier?,
         page: Int,
         shirabeLookupTerm: String? = nil,
+        language: DictionarySettings.LookupLanguage? = nil,
 //        coverURL: URL?,
 //        documentTitle: String?,
         clearSelection: Bool,
@@ -204,6 +208,7 @@ struct PopupView: View {
         self.chapterId = chapterId
         self.page = page
         self.shirabeLookupTerm = shirabeLookupTerm
+        self.language = language
 //        self.coverURL = coverURL
 //        self.documentTitle = documentTitle
         self.clearSelection = clearSelection
@@ -370,7 +375,8 @@ struct PopupView: View {
                     let results = LookupEngine.shared.lookup(
                         query,
                         maxResults: userConfig.maxResults,
-                        scanLength: userConfig.scanLength
+                        scanLength: userConfig.scanLength,
+                        language: language
                     )
                     let entries = Self.buildLookupEntries(lookupResults: results)
                     if !entries.isEmpty {
@@ -387,11 +393,10 @@ struct PopupView: View {
                     }
                     return data
                 },
-                // the book button is a hand-off to the external Shirabe dictionary app, which is
-                // Japanese only: without a term the popup hides it
-                onShirabe: shirabeLookupTerm.map { _ in
-                    { (entryIndex: Int) in openShirabeLookup(entryIndex: entryIndex) }
-                }
+                // the book button is a hand-off to an external dictionary app, whose target follows
+                // the profile: Shirabe Jisho for Japanese, Pleco for Chinese
+                onShirabe: { (entryIndex: Int) in openExternalDictionary(entryIndex: entryIndex) },
+                shirabeSymbol: externalLanguage.externalDictionarySymbol
             )
         }
         .frame(width: layout.width, height: layout.height)
@@ -424,11 +429,15 @@ struct PopupView: View {
         .ignoresSafeArea()
     }
 
-    private func openShirabeLookup(entryIndex: Int) {
+    /// The profile in effect. The reader passes no language and has always looked up Japanese.
+    private var externalLanguage: DictionarySettings.LookupLanguage {
+        language ?? .japanese
+    }
+
+    private func openExternalDictionary(entryIndex: Int) {
         guard
-            let term = shirabeHeadword(entryIndex: entryIndex),
-            let encoded = term.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
-            let url = URL(string: "shirabelookup://search?w=\(encoded)"),
+            let term = externalDictionaryHeadword(entryIndex: entryIndex),
+            let url = externalLanguage.externalDictionaryURL(term: term),
             UIApplication.shared.canOpenURL(url)
         else {
             return
@@ -442,7 +451,7 @@ struct PopupView: View {
     /// cluster, which is what the deinflection lookup wants and not a word. The resolved entries
     /// carry the actual headword, so use the entry whose button was tapped, then its matched text,
     /// then the first entry, and only fall back to the raw term.
-    private func shirabeHeadword(entryIndex: Int) -> String? {
+    private func externalDictionaryHeadword(entryIndex: Int) -> String? {
         let entry: [String: Any]? = lookupEntries.indices.contains(entryIndex) ? lookupEntries[entryIndex] : nil
         let candidates = [
             entry?["expression"] as? String,

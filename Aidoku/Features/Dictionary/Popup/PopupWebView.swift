@@ -180,6 +180,8 @@ struct PopupWebView: UIViewRepresentable {
     var onKanjiRedirect: ((String) -> [String: Any]?)?
     /// Hand-off to an external dictionary app, given the entry whose button was tapped.
     var onShirabe: ((Int) -> Void)?
+    /// SF Symbol for that button; the language picks it, the `shirabe` action kind stays the same.
+    var shirabeSymbol: String = "book"
     var scrollViewBounces: Bool = false
     var isScrollEnabled: Bool = true
     var onContentHeightChanged: ((CGFloat) -> Void)?
@@ -388,7 +390,8 @@ struct PopupWebView: UIViewRepresentable {
                 return UIImage(systemName: state == "error" ? "speaker.slash" : "speaker.wave.2", withConfiguration: config)
             }
             if kind == "shirabe" {
-                return UIImage(systemName: "book", withConfiguration: config)
+                return UIImage(systemName: parent.shirabeSymbol, withConfiguration: config)
+                    ?? UIImage(systemName: "book", withConfiguration: config)
             }
             if kind == "note" {
 //                let noteConfig = UIImage.SymbolConfiguration(pointSize: 9 * parent.scale, weight: .medium)

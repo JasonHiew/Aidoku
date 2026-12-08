@@ -494,11 +494,17 @@ extension AppDelegate {
 
     func handleUrl(url: URL) {
         if url.scheme == "aidoku" { // aidoku://
-            if url.host == "lookup" { // lookup?paste=0
+            if url.host == "lookup" { // lookup?paste=0&lang=zh-Hans
                 if #available(iOS 18.0, *) {
                     let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
                     let readsClipboard = components?.queryItems?.first(where: { $0.name == "paste" })?.value != "0"
-                    presentScreenshotLookup(image: nil, autoPaste: readsClipboard)
+                    // `lang` pins the session to one dictionary profile, the same as a shortcut's
+                    // Language parameter; without it the global lookup setting applies
+                    let language = components?.queryItems?
+                        .first(where: { $0.name == "lang" })?
+                        .value
+                        .flatMap(DictionarySettings.LookupLanguage.init(rawValue:))
+                    presentScreenshotLookup(image: nil, autoPaste: readsClipboard, language: language)
                 }
             } else if url.host == "addSourceList" { // addSourceList?url=
                 let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
@@ -891,18 +897,25 @@ extension AppDelegate {
     /// This is the only way the screen is opened: `aidoku://lookup`, `ScreenshotLookupIntent`, a
     /// cold launch picked up in `SceneDelegate`, and the settings row all come through here.
     ///
+    /// - Parameter language: a per-session dictionary profile, from a shortcut's Language parameter
+    ///   or a `lang=` url. `nil` leaves the screen on `AppSettings.dictionary.lookupLanguage`.
     /// - Parameter attempt: retry counter, used while the window or a launch-time alert is in the way.
-    func presentScreenshotLookup(image: UIImage?, autoPaste: Bool = true, attempt: Int = 0) {
+    func presentScreenshotLookup(
+        image: UIImage?,
+        autoPaste: Bool = true,
+        language: DictionarySettings.LookupLanguage? = nil,
+        attempt: Int = 0
+    ) {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in
-                self?.presentScreenshotLookup(image: image, autoPaste: autoPaste, attempt: attempt)
+                self?.presentScreenshotLookup(image: image, autoPaste: autoPaste, language: language, attempt: attempt)
             }
             return
         }
 
         // one screen, every request: a second lookup replaces what is on screen instead of stacking
         if let existing = presentedScreenshotLookup {
-            existing.applyNewRequest(image: image)
+            existing.applyNewRequest(image: image, language: language)
             return
         }
 
@@ -912,13 +925,18 @@ extension AppDelegate {
         let isBlocked = presenter == nil || presenter is UIAlertController
         if isBlocked, attempt < Self.screenshotLookupPresentAttempts {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-                self?.presentScreenshotLookup(image: image, autoPaste: autoPaste, attempt: attempt + 1)
+                self?.presentScreenshotLookup(
+                    image: image,
+                    autoPaste: autoPaste,
+                    language: language,
+                    attempt: attempt + 1
+                )
             }
             return
         }
 
         presenter?.present(
-            ScreenshotLookupViewController.makePresentable(image: image, autoPaste: autoPaste),
+            ScreenshotLookupViewController.makePresentable(image: image, autoPaste: autoPaste, language: language),
             animated: true
         )
     }
@@ -926,7 +944,8 @@ extension AppDelegate {
     /// Consumes a screenshot stashed by `ScreenshotLookupIntent` and presents it, if there is one.
     ///
     /// The pending file is taken exactly once, so the intent's `perform()` and a cold launch cannot
-    /// present the same request twice.
+    /// present the same request twice. The language stashed with it travels the same way, which is
+    /// what keeps a shortcut's profile intact across a cold launch.
     func presentPendingScreenshotLookup() {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in
@@ -935,8 +954,8 @@ extension AppDelegate {
             return
         }
 
-        guard let image = ScreenshotLookupHandoff.take() else { return }
-        presentScreenshotLookup(image: image)
+        guard let request = ScreenshotLookupHandoff.take() else { return }
+        presentScreenshotLookup(image: request.image, language: request.language)
     }
 
     /// The lookup screen if it is somewhere in the modal chain, looking through its navigation bar.

@@ -32,14 +32,26 @@ struct DictionaryInfo: Identifiable, Codable {
     var isEnabled: Bool
     var order: Int
     var category: DictionaryCategory
+    /// The language this dictionary answers for. `nil` means Japanese, which is what every
+    /// dictionary imported before the tag existed is.
+    var language: DictionarySettings.LookupLanguage?
 
-    init(id: UUID = UUID(), index: DictionaryIndex, path: URL, isEnabled: Bool = true, order: Int = 0, category: DictionaryCategory = .none) {
+    init(
+        id: UUID = UUID(),
+        index: DictionaryIndex,
+        path: URL,
+        isEnabled: Bool = true,
+        order: Int = 0,
+        category: DictionaryCategory = .none,
+        language: DictionarySettings.LookupLanguage? = nil
+    ) {
         self.id = id
         self.index = index
         self.path = path
         self.isEnabled = isEnabled
         self.order = order
         self.category = category
+        self.language = language
     }
 }
 
@@ -54,6 +66,8 @@ struct DictionaryConfig: Codable {
         var isEnabled: Bool
         var order: Int
         var category: DictionaryCategory?
+        /// Optional so config.json files written before dictionaries carried a language still decode.
+        var language: String?
     }
 }
 

@@ -17,6 +17,9 @@ struct DictionaryCatalogEntry: Identifiable, Sendable {
     /// What the dictionary covers, shown under the title.
     let subtitle: String
     let url: URL
+    /// The language the dictionary answers for, applied to the dictionaries the zip imports. `nil`
+    /// would leave them untagged, which reads as Japanese.
+    let language: DictionarySettings.LookupLanguage?
     /// Approximate download size, for the row's secondary text.
     let approximateSize: String
     /// The terms the dictionary data is offered under, kept next to the entry because the app is
@@ -32,8 +35,17 @@ enum DictionaryCatalog {
             title: "CC-CEDICT",
             subtitle: NSLocalizedString("CATALOG_CC_CEDICT_SUBTITLE"),
             url: URL(string: "https://github.com/MarvNC/cc-cedict-yomitan/releases/latest/download/CC-CEDICT.zip")!,
+            language: .simplifiedChinese,
             approximateSize: "7.7 MB",
             licenseNote: "CC BY-SA 4.0"
+        ),
+        .init(
+            title: "CC-Canto",
+            subtitle: NSLocalizedString("CATALOG_CC_CANTO_SUBTITLE"),
+            url: URL(string: "https://github.com/MarvNC/cc-cedict-yomitan/releases/latest/download/CC-Canto.zip")!,
+            language: .traditionalChinese,
+            approximateSize: "1.7 MB",
+            licenseNote: "CC BY-SA 3.0"
         ),
         .init(
             title: "萌典 國語辭典",
@@ -41,6 +53,7 @@ enum DictionaryCatalog {
             url: URL(
                 string: "https://github.com/Fighter1/moe-dict-yomitan/releases/latest/download/moe-revised-pinyin.zip"
             )!,
+            language: .traditionalChinese,
             approximateSize: "27 MB",
             licenseNote: "CC BY-ND 3.0 TW"
         ),
@@ -51,6 +64,7 @@ enum DictionaryCatalog {
                 string: "https://github.com/caocaochan/hydcd-yomitan/releases/latest/download/"
                     + "hydcd-qiding-yomitan-light.zip"
             )!,
+            language: .traditionalChinese,
             approximateSize: "51 MB",
             licenseNote: "Private research use only"
         )

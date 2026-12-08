@@ -107,6 +107,7 @@ class DictionaryManager {
                 dictInfo.isEnabled = configDict.isEnabled
                 dictInfo.order = configDict.order
                 dictInfo.category = configDict.category ?? .none
+                dictInfo.language = configDict.language.flatMap(DictionarySettings.LookupLanguage.init(rawValue:))
                 result.append(dictInfo)
             }
         }
@@ -120,6 +121,19 @@ class DictionaryManager {
             result.append(dictInfo)
         }
         return result
+    }
+
+    /// Titles of the term dictionaries tagged with `language`, for filtering lookup results.
+    ///
+    /// An untagged dictionary counts as Japanese: that was the only language before the tag
+    /// existed, and it is what keeps a Japanese profile answering from the dictionaries the user
+    /// has always had.
+    func termDictionaryTitles(for language: DictionarySettings.LookupLanguage) -> Set<String> {
+        var titles: Set<String> = []
+        for dictionary in termDictionaries where (dictionary.language ?? .japanese) == language {
+            titles.insert(dictionary.index.title)
+        }
+        return titles
     }
 
     func getDictionariesFromStorage(type: DictionaryType) throws -> [DictionaryInfo] {
@@ -192,7 +206,8 @@ class DictionaryManager {
                     fileName: $0.path.lastPathComponent,
                     isEnabled: $0.isEnabled,
                     order: $0.order,
-                    category: $0.category
+                    category: $0.category,
+                    language: $0.language?.rawValue
                 )
             },
             frequencyDictionaries: frequencyDictionaries.map {
@@ -200,7 +215,8 @@ class DictionaryManager {
                     fileName: $0.path.lastPathComponent,
                     isEnabled: $0.isEnabled,
                     order: $0.order,
-                    category: $0.category
+                    category: $0.category,
+                    language: $0.language?.rawValue
                 )
             },
             pitchDictionaries: pitchDictionaries.map {
@@ -208,7 +224,8 @@ class DictionaryManager {
                     fileName: $0.path.lastPathComponent,
                     isEnabled: $0.isEnabled,
                     order: $0.order,
-                    category: $0.category
+                    category: $0.category,
+                    language: $0.language?.rawValue
                 )
             },
             kanjiDictionaries: kanjiDictionaries.map {
@@ -216,7 +233,8 @@ class DictionaryManager {
                     fileName: $0.path.lastPathComponent,
                     isEnabled: $0.isEnabled,
                     order: $0.order,
-                    category: $0.category
+                    category: $0.category,
+                    language: $0.language?.rawValue
                 )
             }
         )
@@ -264,13 +282,19 @@ class DictionaryManager {
     //        }
     //    }
 
-    func importDictionary(from urls: [URL]) async {
+    /// Imports zips picked by the user or downloaded from the catalogue.
+    ///
+    /// - Parameter language: the language the catalogue entry declares, applied to the dictionaries
+    ///   that come out of these zips. A manual import passes none, which leaves them untagged, and
+    ///   an untagged dictionary reads as Japanese.
+    func importDictionary(from urls: [URL], language: DictionarySettings.LookupLanguage? = nil) async {
         guard let dictionariesDir = try? Self.getDictionariesDirectory() else { return }
 
         isImporting = true
 
         Task.detached {
             var imported: [String] = []
+            var importedTitles: [String] = []
             var failed: [String] = []
 
             for url in urls {
@@ -315,16 +339,20 @@ class DictionaryManager {
                         try? FileManager.default.copyItem(at: temp, to: destination)
                     }
                     imported.append(current)
+                    importedTitles.append(title)
                 } else {
                     failed.append(current)
                 }
             }
 
-            await MainActor.run { [imported, failed] in
+            await MainActor.run { [imported, importedTitles, failed] in
                 self.isImporting = false
 
                 if !imported.isEmpty {
                     self.loadDictionaries()
+                    if let language {
+                        self.assignLanguage(language, toTitles: importedTitles)
+                    }
                     self.saveDictionaryConfig()
                     self.rebuildLookupQuery()
                 }
@@ -335,6 +363,25 @@ class DictionaryManager {
                     self.showError("some dictionaries could not be imported:\n\(failed.joined(separator: "\n"))")
                 }
             }
+        }
+    }
+
+    /// Tags the dictionaries that were just imported with the catalogue entry's language. A
+    /// dictionary that was already installed keeps the tag it had in config until this point, so
+    /// re-importing through the catalogue re-asserts the catalogue's answer.
+    private func assignLanguage(_ language: DictionarySettings.LookupLanguage, toTitles titles: [String]) {
+        let titleSet = Set(titles)
+        for index in termDictionaries.indices where titleSet.contains(termDictionaries[index].index.title) {
+            termDictionaries[index].language = language
+        }
+        for index in frequencyDictionaries.indices where titleSet.contains(frequencyDictionaries[index].index.title) {
+            frequencyDictionaries[index].language = language
+        }
+        for index in pitchDictionaries.indices where titleSet.contains(pitchDictionaries[index].index.title) {
+            pitchDictionaries[index].language = language
+        }
+        for index in kanjiDictionaries.indices where titleSet.contains(kanjiDictionaries[index].index.title) {
+            kanjiDictionaries[index].language = language
         }
     }
 
@@ -369,6 +416,7 @@ class DictionaryManager {
                                 let wasEnabled = self.isDictionaryEnabled(at: currentIndex, type: type)
                                 //                                let wasCollapsed = self.collapsedDictionaries.contains(old)
                                 let wasCategory = type == .term ? self.termDictionaries[currentIndex].category : .none
+                                let wasLanguage = type == .term ? self.termDictionaries[currentIndex].language : nil
                                 self.deleteDictionary(indexSet: IndexSet(integer: currentIndex), type: type)
                                 let importedIndex = self.getDictionaryIndex(title: new, type: type)!
                                 self.setDictionaryEnabled(index: importedIndex, enabled: wasEnabled, type: type)
@@ -376,6 +424,9 @@ class DictionaryManager {
                                 self.moveDictionary(from: IndexSet(integer: importedIndex), to: currentIndex, type: type)
                                 if let newId, wasCategory != .none {
                                     self.setDictionaryCategory(id: newId, category: wasCategory)
+                                }
+                                if let newId, let wasLanguage {
+                                    self.setDictionaryLanguage(id: newId, language: wasLanguage)
                                 }
                                 //                                AnkiManager.shared.updateHandlebar(old: old, new: new)
                                 //                                if wasCollapsed {
@@ -543,6 +594,23 @@ extension DictionaryManager {
     func setDictionaryCategory(id: UUID, category: DictionaryCategory) {
         guard let index = termDictionaries.firstIndex(where: { $0.id == id }) else { return }
         termDictionaries[index].category = category
+        saveDictionaryConfig()
+    }
+
+    /// Writes the language tag of one dictionary, whichever list it is in.
+    ///
+    /// The lookup query is not rebuilt: it keeps every enabled dictionary, and the language only
+    /// decides which of the returned results are kept.
+    func setDictionaryLanguage(id: UUID, language: DictionarySettings.LookupLanguage?) {
+        if let index = termDictionaries.firstIndex(where: { $0.id == id }) {
+            termDictionaries[index].language = language
+        } else if let index = frequencyDictionaries.firstIndex(where: { $0.id == id }) {
+            frequencyDictionaries[index].language = language
+        } else if let index = pitchDictionaries.firstIndex(where: { $0.id == id }) {
+            pitchDictionaries[index].language = language
+        } else if let index = kanjiDictionaries.firstIndex(where: { $0.id == id }) {
+            kanjiDictionaries[index].language = language
+        }
         saveDictionaryConfig()
     }
 

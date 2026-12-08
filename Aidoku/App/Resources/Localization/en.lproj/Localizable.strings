@@ -627,9 +627,12 @@
 "LOOKUP_LANGUAGE_JAPANESE" = "Japanese";
 "LOOKUP_LANGUAGE_SIMPLIFIED_CHINESE" = "Simplified Chinese";
 "LOOKUP_LANGUAGE_TRADITIONAL_CHINESE" = "Traditional Chinese";
+"DICTIONARY_LANGUAGE_UNSPECIFIED" = "Unspecified";
+"DICTIONARY_LANGUAGE_NOTE" = "Lookup results are filtered to the dictionaries tagged with the language being looked up. A dictionary with no tag counts as Japanese.";
 "CHINESE_DICTIONARIES" = "Chinese Dictionaries";
 "CHINESE_DICTIONARIES_NOTE" = "Downloaded from each dictionary project's GitHub releases. Chinese text needs one of these installed.";
 "CATALOG_CC_CEDICT_SUBTITLE" = "Chinese to English, pinyin";
+"CATALOG_CC_CANTO_SUBTITLE" = "Cantonese to English, Jyutping";
 "CATALOG_MOE_DICT_SUBTITLE" = "Chinese to Chinese, Taiwan, pinyin";
 "CATALOG_HYDCD_SUBTITLE" = "Chinese to Chinese, full";
 "DOWNLOADING_DICTIONARY" = "Downloading Dictionary…";
@@ -645,6 +648,7 @@
 "SCREENSHOT_LOOKUP_DISABLED_TEXT" = "Enable Dictionary Lookup in Settings to look up text from images.";
 "SCREENSHOT_LOOKUP_NO_CLIPBOARD_IMAGE" = "There is no image on the clipboard.";
 "TERM_DICTIONARIES" = "Term Dictionaries";
+"TERM_DICTIONARIES_ORDER_NOTE" = "The popup follows this order, group by group. A language profile keeps it and only drops the other languages.";
 "FREQUENCY_DICTIONARIES" = "Frequency Dictionaries";
 "PITCH_DICTIONARIES" = "Pitch Dictionaries";
 "KANJI_DICTIONARIES" = "Kanji Dictionaries";

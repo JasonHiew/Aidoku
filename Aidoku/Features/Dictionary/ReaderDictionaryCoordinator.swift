@@ -74,24 +74,27 @@ final class ReaderDictionaryCoordinator {
 
     /// Opens a popup for `text` on the host's view.
     ///
-    /// - Parameter allowsShirabeLookup: whether the popup offers the hand-off to the external
-    ///   Shirabe dictionary. It is Japanese only, so a host looking up another language passes
-    ///   false and the book button disappears.
+    /// - Parameter language: when non-nil, only results carrying a glossary from a dictionary in
+    ///   that language are shown, which is what keeps a Chinese profile from answering with JMdict.
+    ///   The reader passes nil and keeps every dictionary.
+    ///
+    /// The popup always offers the hand-off button; `language` decides whether it opens Shirabe Jisho
+    /// or Pleco.
     @available(iOS 18.0, *)
     @discardableResult
     @MainActor
     func performLookup(
         text: String,
+        language: DictionarySettings.LookupLanguage? = nil,
         contextText: String? = nil,
         anchorRect: CGRect,
         charRects: [CGRect] = [],
         appendPopup: Bool = false,
-        allowsShirabeLookup: Bool = true,
         page: Int
     ) -> (openedPopup: Bool, matchedChars: Int) {
         guard let owner else { return (false, 0) }
 
-        let entries: [LookupResult] = LookupEngine.shared.lookup(text)
+        let entries: [LookupResult] = LookupEngine.shared.lookup(text, language: language)
         guard !entries.isEmpty else { return (false, 0) }
         let sentence = contextText.flatMap { Self.sentence(containing: text, in: $0) } ?? text
         let clozeText = String(entries[0].matched)
@@ -148,13 +151,15 @@ final class ReaderDictionaryCoordinator {
                 chapterKey: owner.dictionaryChapterKey
             ),
             page: page,
-            shirabeLookupTerm: allowsShirabeLookup ? text : nil,
+            shirabeLookupTerm: text,
+            language: language,
             clearSelection: false,
             onTextSelected: { [weak self] selection in
                 guard let self else { return nil }
                 self.dismissChildPopups(parentID: popupID)
                 let (openedPopup, count) = self.performLookup(
                     text: selection.text,
+                    language: language,
                     contextText: selection.sentence,
                     anchorRect: selection.rect,
                     appendPopup: true,

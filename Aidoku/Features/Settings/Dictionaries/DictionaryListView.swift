@@ -112,25 +112,34 @@ struct DictionaryListView: View {
             ]
             ForEach(items, id: \.0) { type, dictionaries in
                 if !dictionaries.isEmpty {
-                    Section(type.sectionTitle) {
+                    Section {
                         ForEach(Array(dictionaries.enumerated()), id: \.element.id) { offset, dict in
                             dictRow(dict, index: .init(integer: offset), type: type)
                         }
                         .onDelete { offsets in delete(offsets: offsets, type: type) }
                         .onMove { from, to in move(from: from, to: to, type: type) }
+                    } header: {
+                        Text(type.sectionTitle)
+                    } footer: {
+                        // one order, no per-language override: a profile only filters this list
+                        if type == .term {
+                            Text(NSLocalizedString("TERM_DICTIONARIES_ORDER_NOTE"))
+                        }
                     }
                 }
             }
         }
         .navigationTitle(NSLocalizedString("DICTIONARIES"))
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
                 Button {
                     importing = true
                 } label: {
                     Image(systemName: "plus")
                 }
                 .disabled(dictionaryManager.isImporting || dictionaryManager.isUpdating)
+                // the rows above are reorderable; this is the only way to enter edit mode
+                EditButton()
             }
         }
         .overlay {
@@ -228,7 +237,14 @@ struct DictionaryListView: View {
             }
         )) {
             HStack {
-                Text(dict.index.title)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(dict.index.title)
+                    if let language = dict.language {
+                        Text(language.title)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Spacer()
                 Button {
                     selectedDictionaryInfo = .init(info: dict, index: index, type: type)
@@ -318,7 +334,7 @@ struct DictionaryListView: View {
                 try FileManager.default.moveItem(at: downloadedURL, to: zipURL)
                 catalogTempFiles[entry.id] = zipURL
                 catalogDownloads[entry.id] = .importing
-                await dictionaryManager.importDictionary(from: [zipURL])
+                await dictionaryManager.importDictionary(from: [zipURL], language: entry.language)
                 // a very fast failure can drop `isImporting` before the view sees it rise, which would
                 // leave the spinner up forever; the change below is the normal path
                 if !dictionaryManager.isImporting {
@@ -354,8 +370,15 @@ private struct DictionaryInfoView: View {
     let dictionary: SelectedDictionary
 
     @State private var dictionarySize: Int64?
+    @State private var language: DictionarySettings.LookupLanguage?
 
     @Environment(\.dismiss) private var dismiss
+
+    init(dictionary: SelectedDictionary) {
+        self.dictionary = dictionary
+        _dictionarySize = State(initialValue: nil)
+        _language = State(initialValue: dictionary.info.language)
+    }
 
     var body: some View {
         NavigationStack {
@@ -406,6 +429,26 @@ private struct DictionaryInfoView: View {
                         name: NSLocalizedString("SIZE"),
                         value: dictionarySize.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "..."
                     )
+                }
+                Section {
+                    Picker(NSLocalizedString("LANGUAGE"), selection: $language) {
+                        Text(NSLocalizedString("DICTIONARY_LANGUAGE_UNSPECIFIED"))
+                            .tag(DictionarySettings.LookupLanguage?.none)
+                        ForEach(DictionarySettings.LookupLanguage.allCases, id: \.self) { language in
+                            Text(language.title)
+                                .tag(DictionarySettings.LookupLanguage?.some(language))
+                        }
+                    }
+                    // the tag is written straight through to config.json; the lookup query keeps
+                    // every enabled dictionary, so there is nothing to rebuild here
+                    .onChange(of: language) { _, newValue in
+                        DictionaryManager.shared.setDictionaryLanguage(
+                            id: dictionary.info.id,
+                            language: newValue
+                        )
+                    }
+                } footer: {
+                    Text(NSLocalizedString("DICTIONARY_LANGUAGE_NOTE"))
                 }
                 Section {
                     Button(NSLocalizedString("REMOVE_DICTIONARY"), role: .destructive) {
