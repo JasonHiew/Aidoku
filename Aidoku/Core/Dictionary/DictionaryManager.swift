@@ -107,7 +107,10 @@ class DictionaryManager {
                 dictInfo.isEnabled = configDict.isEnabled
                 dictInfo.order = configDict.order
                 dictInfo.category = configDict.category ?? .none
+                // an older install has no tag in config, but the index still records the release it
+                // came from, so a catalogue dictionary can be recognised without downloading again
                 dictInfo.language = configDict.language.flatMap(DictionarySettings.LookupLanguage.init(rawValue:))
+                    ?? DictionaryCatalog.language(forDownloadUrl: dictInfo.index.downloadUrl)
                 result.append(dictInfo)
             }
         }
@@ -123,15 +126,21 @@ class DictionaryManager {
         return result
     }
 
-    /// Titles of the term dictionaries tagged with `language`, for filtering lookup results.
+    /// Titles of the term dictionaries that answer for `language`, for filtering lookup results.
     ///
-    /// An untagged dictionary counts as Japanese: that was the only language before the tag
-    /// existed, and it is what keeps a Japanese profile answering from the dictionaries the user
-    /// has always had.
+    /// Matching is by script family, not by the exact tag: Japanese dictionaries answer Japanese, and
+    /// every Chinese dictionary answers both Chinese profiles, because a CC-CEDICT or 萌典 entry is
+    /// usually reachable from either script. An untagged dictionary counts as Japanese, unless its
+    /// index still records a catalogue release, in which case that entry decides.
     func termDictionaryTitles(for language: DictionarySettings.LookupLanguage) -> Set<String> {
         var titles: Set<String> = []
-        for dictionary in termDictionaries where (dictionary.language ?? .japanese) == language {
-            titles.insert(dictionary.index.title)
+        for dictionary in termDictionaries {
+            let tag = dictionary.language
+                ?? DictionaryCatalog.language(forDownloadUrl: dictionary.index.downloadUrl)
+                ?? .japanese
+            if tag.family == language.family {
+                titles.insert(dictionary.index.title)
+            }
         }
         return titles
     }

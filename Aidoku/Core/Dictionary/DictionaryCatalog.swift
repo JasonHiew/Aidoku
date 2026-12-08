@@ -70,6 +70,14 @@ enum DictionaryCatalog {
         )
     ]
 
+    /// The language a catalogue entry declares, found by the zip url an installed dictionary
+    /// records. This is how a dictionary imported before the tags existed gets one without a
+    /// second download: the index carries the release url it came from.
+    static func language(forDownloadUrl url: String?) -> DictionarySettings.LookupLanguage? {
+        guard let url else { return nil }
+        return chineseDictionaries.first { $0.url.absoluteString == url }?.language
+    }
+
     /// Whether a catalogue entry is already installed.
     ///
     /// The installed index records the zip it came from in `downloadUrl`, and the release asset URL

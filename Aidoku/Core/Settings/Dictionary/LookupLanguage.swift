@@ -38,6 +38,18 @@ extension DictionarySettings {
             }
         }
 
+        /// The script family a profile belongs to. Japanese and Chinese are the only families, and
+        /// within Chinese both scripts share dictionaries: a CC-CEDICT entry answers 国 and 國, so a
+        /// profile must not be starved because its dictionaries were tagged with the other script.
+        enum Family {
+            case japanese
+            case chinese
+        }
+
+        var family: Family {
+            self == .japanese ? .japanese : .chinese
+        }
+
         /// Shirabe Jisho is the Japanese dictionary app, Pleco the Chinese one.
         var externalDictionary: ExternalDictionary {
             switch self {

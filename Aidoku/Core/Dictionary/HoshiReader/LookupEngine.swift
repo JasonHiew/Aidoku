@@ -85,11 +85,18 @@ class LookupEngine {
 
         if let language {
             let titles = DictionaryManager.shared.termDictionaryTitles(for: language)
-            results = results.filter { result in
-                for glossary in result.term.glossaries where titles.contains(String(glossary.dict_name)) {
+            let keys = Set(titles.map(Self.dictionaryKey))
+            let filtered = results.filter { result in
+                for glossary in result.term.glossaries
+                where keys.contains(Self.dictionaryKey(String(glossary.dict_name))) {
                     return true
                 }
                 return false
+            }
+            // a profile with no dictionary of its family must still answer rather than swallow the
+            // tap: falling back to the unfiltered set is what keeps a popup on screen
+            if !filtered.isEmpty {
+                results = filtered
             }
         }
 
@@ -146,6 +153,17 @@ class LookupEngine {
         }
         ordered.append(contentsOf: keyless)
         return ordered
+    }
+
+    /// A stable key for matching a glossary's dictionary name against an installed title.
+    ///
+    /// Catalogue titles carry a release date in brackets that some dictionaries do not repeat in
+    /// their glossary names, so the bracketed suffix is cut before comparing, and case and stray
+    /// whitespace are ignored.
+    private static func dictionaryKey(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard let bracket = trimmed.firstIndex(of: "[") else { return trimmed }
+        return String(trimmed[trimmed.startIndex..<bracket]).trimmingCharacters(in: .whitespaces)
     }
 
     /// The title of the dictionary that owns a result, which is the dictionary of its first glossary.
