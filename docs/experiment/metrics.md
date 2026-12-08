@@ -40,6 +40,20 @@ not expose a per-turn counter. The review was a manual read of the whole diff pl
 - one fix was mine, not pi's: `static var title` had to be typed `LocalizedStringResource`, or
   `ScreenshotLookupIntent` would not conform to `AppIntent`
 
+## pi run, card 03 (Chinese, AA sheet, catalogue)
+
+- wall clock: 24 min 55 s, 95 turns, 123 tool calls — bash 76, read 22, edit 21, write 4
+- tokens: 1,013,195 input, 59,462 output, 6,139,520 cache read, 7,212,177 total
+- cost: $0.24 (the input bill jumped because it read the whole dictionary and popup tree)
+- code: 7 files changed, +234 / -9, plus 3 new files (catalogue, lookup language, settings sheet)
+
+## CI v6
+
+- run 48031660117, commit `425b5f4`, 10 min 2 s, success
+- artifact 14,951,112 bytes, sha256 `90fe4ba87a5e74ec804c1748edaedf6d195e0b8389f3a1df0b21428b56f6db0e`
+- served at `https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-425b5f4.ipa` (200)
+- in the bundle: the three catalogue asset names, the new string keys, the App Shortcut metadata
+
 ## CI v5
 
 - run 47724471155, commit `b28191f`, 7 min 32 s, success

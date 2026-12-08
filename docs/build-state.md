@@ -2,7 +2,32 @@
 
 Updated 2026-12-07 08:16 MYT. This file is read by the status ping; keep it true.
 
-## Install this (v5)
+## Install this (v6)
+
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-425b5f4.ipa`
+
+14.95 MB, sha256 `90fe4ba87a5e74ec804c1748edaedf6d195e0b8389f3a1df0b21428b56f6db0e`, built from
+commit `425b5f4` by CI run 48031660117 (10m2s, success).
+
+### v6 — Chinese, and dictionary settings on the lookup screen
+
+- **AA button** in the lookup screen chrome (right side, `textformat.size`) opens a sheet with only
+  the dictionary settings: Lookup Language, Dictionary Lookup toggle, Dictionaries, Display Mode,
+  Popup Width and Height. Closing it re-runs OCR when the language changed.
+- **Lookup Language** (`Dictionary.lookupLanguage`, default Japanese): Japanese, Simplified Chinese,
+  Traditional Chinese. The screenshot screen pins Vision to `ja-JP` / `zh-Hans` / `zh-Hant` instead of
+  auto-detecting, which is what made Chinese text answer from JMdict. The Shirabe book button hides
+  when the language is not Japanese.
+- **Chinese dictionary catalogue** in Settings → Dictionaries → "Chinese Dictionaries", three
+  Yomitan-format releases downloaded and imported on tap:
+  CC-CEDICT (7.7 MB, Chinese to English, pinyin),
+  萌典 國語辭典 (27 MB, Chinese to Chinese, Taiwan),
+  漢語大詞典 light (51 MB, Chinese to Chinese; the project labels its data private research use only).
+- Verified in the artifact: catalogue URLs are in the binary, the new string keys are in the bundle,
+  the App Shortcut metadata is unchanged. Not verified on device: the three imports, and Chinese OCR
+  accuracy.
+
+### v5
 
 `https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-b28191f.ipa`
 
