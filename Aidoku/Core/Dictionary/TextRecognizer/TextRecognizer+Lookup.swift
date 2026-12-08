@@ -83,21 +83,31 @@ extension TextRecognizer {
         // it. Widening the window backwards within the same cluster, and recording where the tap sits
         // in it, lets the lookup match that word and reject the matches that end before the tap.
         let lookback = 4
-        var prefixChars: [Character] = []
+        // characters and rects are carried together: the highlight has to cover a word that starts
+        // before the tap, so every prefix character needs its own rect
+        var prefix: [(text: String, rect: CGRect)] = []
         // first from the tapped observation itself, which is where a tap inside a word lands
         if bestOffset > 0 {
             // the character list is the exact per-character view, so it is used rather than the raw
             // string, which can carry newlines that the list skips
-            prefixChars = Array(primaryCharacters[..<bestOffset].map(\.text).joined().suffix(lookback))
+            prefix = primaryCharacters[..<bestOffset].map {
+                ($0.text, viewRect(from: $0.boundingRect, in: imageView, imageSize: imageSize))
+            }
         }
         // then top up from the observations before it in the cluster
-        if prefixChars.count < lookback,
+        if prefix.count < lookback,
            let primaryPosition = orderedCluster.firstIndex(of: primaryIndex),
            primaryPosition > 0 {
-            let preceding = orderedCluster[..<primaryPosition].map { observations[$0].text }.joined()
-            prefixChars = Array((preceding + String(prefixChars)).suffix(lookback))
+            var preceding: [(text: String, rect: CGRect)] = []
+            for index in orderedCluster[..<primaryPosition] {
+                preceding += observations[index].characters.map {
+                    ($0.text, viewRect(from: $0.boundingRect, in: imageView, imageSize: imageSize))
+                }
+            }
+            prefix = Array((preceding + prefix).suffix(lookback))
         }
-        let window = String(prefixChars) + lookupSlice
+        let prefixChars = prefix.map { $0.text }.joined()
+        let window = prefixChars + lookupSlice
 
         return Result(
             text: lookupSlice,
@@ -105,7 +115,8 @@ extension TextRecognizer {
             charRect: anchorRect,
             charRects: charRects,
             lookupWindow: window,
-            windowAnchor: prefixChars.count
+            windowAnchor: prefix.count,
+            windowRects: prefix.map { $0.rect } + charRects
         )
     }
 

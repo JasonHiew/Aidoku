@@ -48,6 +48,9 @@ class TextRecognizer {
         /// Where the tapped character sits inside `lookupWindow`. A result whose match is not longer
         /// than this starts before the tap and does not contain it.
         var windowAnchor: Int = 0
+        /// One rect per character of `lookupWindow`, prefix included, so a highlight can be drawn
+        /// over a word that begins before the tapped character.
+        var windowRects: [CGRect] = []
     }
 
     struct ParagraphOverlay {

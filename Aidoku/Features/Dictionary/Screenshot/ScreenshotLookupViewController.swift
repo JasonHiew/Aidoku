@@ -480,7 +480,7 @@ final class ScreenshotLookupViewController: UIViewController {
             usesWindow: usesWindow,
             contextText: result.fullText,
             anchorRect: result.charRect,
-            charRects: result.charRects,
+            charRects: usesWindow ? result.windowRects : result.charRects,
             page: 0
         )
         showTrace(ReaderDictionaryCoordinator.lastLookupTrace)
