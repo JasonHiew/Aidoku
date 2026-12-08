@@ -86,7 +86,9 @@ extension TextRecognizer {
         var prefixChars: [Character] = []
         // first from the tapped observation itself, which is where a tap inside a word lands
         if bestOffset > 0 {
-            prefixChars = Array(primaryObservation.text.prefix(bestOffset).suffix(lookback))
+            // the character list is the exact per-character view, so it is used rather than the raw
+            // string, which can carry newlines that the list skips
+            prefixChars = Array(primaryCharacters[..<bestOffset].map(\.text).joined().suffix(lookback))
         }
         // then top up from the observations before it in the cluster
         if prefixChars.count < lookback,
