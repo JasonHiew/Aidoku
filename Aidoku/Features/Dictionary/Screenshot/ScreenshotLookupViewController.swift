@@ -62,39 +62,71 @@ final class ScreenshotLookupViewController: UIViewController {
         return view
     }()
 
-    private lazy var closeButton: UIButton = {
-        let button = UIButton(type: .system)
-        button.setImage(UIImage(systemName: "xmark"), for: .normal)
-        button.tintColor = .white
-        button.backgroundColor = UIColor(white: 1, alpha: 0.14)
-        button.layer.cornerRadius = 22
-        button.accessibilityLabel = NSLocalizedString("DONE")
-        button.addTarget(self, action: #selector(close), for: .touchUpInside)
+    /// The chrome buttons are Liquid Glass, the same material the reader's own controls use, so they
+    /// follow the system's Clear / Tinted setting instead of being a flat overlay colour that can
+    /// vanish on a white page.
+    private func makeChromeButton(systemName: String, label: String, action: Selector) -> UIButton {
+        var configuration: UIButton.Configuration
+        if #available(iOS 26.0, *) {
+            configuration = .glass()
+        } else {
+            configuration = .filled()
+            configuration.baseBackgroundColor = .secondarySystemBackground
+            configuration.baseForegroundColor = .label
+        }
+        configuration.cornerStyle = .capsule
+        configuration.image = UIImage(systemName: systemName)
+        configuration.contentInsets = .init(top: 10, leading: 10, bottom: 10, trailing: 10)
+
+        let button = UIButton(configuration: configuration)
+        button.accessibilityLabel = label
+        button.addTarget(self, action: action, for: .touchUpInside)
         button.translatesAutoresizingMaskIntoConstraints = false
         return button
-    }()
+    }
 
-    /// The AA button: dictionary settings only, the same chrome as the close button on the other
-    /// side of the title.
-    private lazy var settingsButton: UIButton = {
-        let button = UIButton(type: .system)
-        button.setImage(UIImage(systemName: "textformat.size"), for: .normal)
-        button.tintColor = .white
-        button.backgroundColor = UIColor(white: 1, alpha: 0.14)
-        button.layer.cornerRadius = 22
-        button.accessibilityLabel = NSLocalizedString("DICTIONARY_SETTINGS")
-        button.addTarget(self, action: #selector(showDictionarySettings), for: .touchUpInside)
-        button.translatesAutoresizingMaskIntoConstraints = false
-        return button
-    }()
+    private lazy var closeButton: UIButton = makeChromeButton(
+        systemName: "xmark",
+        label: NSLocalizedString("DONE"),
+        action: #selector(close)
+    )
 
-    private lazy var titleLabel: UILabel = {
+    /// The AA button: dictionary settings only, the same glass chrome as the close button on the
+    /// other side of the title.
+    private lazy var settingsButton: UIButton = makeChromeButton(
+        systemName: "textformat.size",
+        label: NSLocalizedString("DICTIONARY_SETTINGS"),
+        action: #selector(showDictionarySettings)
+    )
+
+    /// The title sits on the same glass the buttons use, because plain white text disappears on a
+    /// white page.
+    private lazy var titleChip: UIView = {
         let label = UILabel()
         label.text = NSLocalizedString("LOOK_UP")
         label.font = .preferredFont(forTextStyle: .headline)
-        label.textColor = .white
+        label.textColor = .label
         label.translatesAutoresizingMaskIntoConstraints = false
-        return label
+
+        let effectView = UIVisualEffectView()
+        if #available(iOS 26.0, *) {
+            effectView.effect = UIGlassEffect()
+            effectView.cornerConfiguration = .capsule()
+        } else {
+            effectView.effect = UIBlurEffect(style: .systemThinMaterial)
+            effectView.layer.cornerRadius = 17
+            effectView.clipsToBounds = true
+        }
+        effectView.contentView.addSubview(label)
+        effectView.translatesAutoresizingMaskIntoConstraints = false
+
+        NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo: effectView.topAnchor, constant: 6),
+            label.bottomAnchor.constraint(equalTo: effectView.bottomAnchor, constant: -6),
+            label.leadingAnchor.constraint(equalTo: effectView.leadingAnchor, constant: 14),
+            label.trailingAnchor.constraint(equalTo: effectView.trailingAnchor, constant: -14)
+        ])
+        return effectView
     }()
 
     private lazy var spinner: UIActivityIndicatorView = {
@@ -238,7 +270,7 @@ final class ScreenshotLookupViewController: UIViewController {
         view.addSubview(stateStack)
         view.addSubview(closeButton)
         view.addSubview(settingsButton)
-        view.addSubview(titleLabel)
+        view.addSubview(titleChip)
         stateController.didMove(toParent: self)
 
         let frameGuide = scrollView.frameLayoutGuide
@@ -268,8 +300,8 @@ final class ScreenshotLookupViewController: UIViewController {
             settingsButton.widthAnchor.constraint(equalToConstant: 44),
             settingsButton.heightAnchor.constraint(equalToConstant: 44),
 
-            titleLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            titleLabel.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
+            titleChip.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            titleChip.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
 
             spinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             spinner.centerYAnchor.constraint(equalTo: view.centerYAnchor),
@@ -282,7 +314,7 @@ final class ScreenshotLookupViewController: UIViewController {
 
         view.bringSubviewToFront(closeButton)
         view.bringSubviewToFront(settingsButton)
-        view.bringSubviewToFront(titleLabel)
+        view.bringSubviewToFront(titleChip)
     }
 
     override func viewDidLayoutSubviews() {
