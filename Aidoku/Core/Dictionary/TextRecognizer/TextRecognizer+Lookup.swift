@@ -78,11 +78,32 @@ extension TextRecognizer {
             .joined()
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
+        // A word the tap landed inside cannot be found by a lookup that starts at the tapped
+        // character: hoshidicts resolves the longest prefix of what it is handed and nothing before
+        // it. Widening the window backwards within the same cluster, and recording where the tap sits
+        // in it, lets the lookup match that word and reject the matches that end before the tap.
+        let lookback = 4
+        var prefixChars: [Character] = []
+        // first from the tapped observation itself, which is where a tap inside a word lands
+        if bestOffset > 0 {
+            prefixChars = Array(primaryObservation.text.prefix(bestOffset).suffix(lookback))
+        }
+        // then top up from the observations before it in the cluster
+        if prefixChars.count < lookback,
+           let primaryPosition = orderedCluster.firstIndex(of: primaryIndex),
+           primaryPosition > 0 {
+            let preceding = orderedCluster[..<primaryPosition].map { observations[$0].text }.joined()
+            prefixChars = Array((preceding + String(prefixChars)).suffix(lookback))
+        }
+        let window = String(prefixChars) + lookupSlice
+
         return Result(
             text: lookupSlice,
             fullText: contextText.isEmpty ? primaryObservation.text : contextText,
             charRect: anchorRect,
-            charRects: charRects
+            charRects: charRects,
+            lookupWindow: window,
+            windowAnchor: prefixChars.count
         )
     }
 

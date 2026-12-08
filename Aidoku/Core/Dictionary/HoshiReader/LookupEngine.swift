@@ -74,11 +74,15 @@ class LookupEngine {
     ///
     /// Either way the survivors are re-grouped to follow the dictionary list; see
     /// `regroupByDictionary(_:)`.
+    /// - Parameter anchorOffset: characters at the front of `str` that sit before the tapped one. A
+    ///   match no longer than this stops before the tap, so it is dropped: with the window widened
+    ///   backwards, that is what keeps a word the tap landed inside instead of a neighbouring one.
     func lookup(
         _ str: String,
         maxResults: Int = 16,
         scanLength: Int = 16,
-        language: DictionarySettings.LookupLanguage? = nil
+        language: DictionarySettings.LookupLanguage? = nil,
+        anchorOffset: Int = 0
     ) -> [LookupResult] {
         guard let bundle else { return [] }
         var results = Array(bundle.lookup.lookup(std.string(str), Int32(maxResults), scanLength, LookupOptions()))
@@ -100,7 +104,14 @@ class LookupEngine {
             }
         }
 
-        // the language filter only drops results, so the surviving ones keep the order applied here
+        if anchorOffset > 0 {
+            let covering = results.filter { String($0.matched).count > anchorOffset }
+            if !covering.isEmpty {
+                results = covering
+            }
+        }
+
+        // the filters only drop results, so the surviving ones keep the order applied here
         return Self.regroupByDictionary(results)
     }
 

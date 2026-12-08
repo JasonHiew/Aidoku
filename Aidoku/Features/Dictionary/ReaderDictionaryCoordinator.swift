@@ -86,6 +86,7 @@ final class ReaderDictionaryCoordinator {
     func performLookup(
         text: String,
         language: DictionarySettings.LookupLanguage? = nil,
+        anchorOffset: Int = 0,
         contextText: String? = nil,
         anchorRect: CGRect,
         charRects: [CGRect] = [],
@@ -94,7 +95,11 @@ final class ReaderDictionaryCoordinator {
     ) -> (openedPopup: Bool, matchedChars: Int) {
         guard let owner else { return (false, 0) }
 
-        let entries: [LookupResult] = LookupEngine.shared.lookup(text, language: language)
+        let entries: [LookupResult] = LookupEngine.shared.lookup(
+            text,
+            language: language,
+            anchorOffset: anchorOffset
+        )
         guard !entries.isEmpty else { return (false, 0) }
         let sentence = contextText.flatMap { Self.sentence(containing: text, in: $0) } ?? text
         let clozeText = String(entries[0].matched)

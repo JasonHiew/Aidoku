@@ -467,9 +467,14 @@ final class ScreenshotLookupViewController: UIViewController {
         result.charRect = imageView.convert(result.charRect, to: view)
         result.charRects = result.charRects.map { imageView.convert($0, to: view) }
 
+        // Chinese words are short and the tap often lands inside one, so the lookup is handed the
+        // widened window plus where the tap sits in it. Japanese keeps the plain slice: it reads
+        // fine today and deinflection already covers a mid-compound tap.
+        let usesWindow = lookupLanguage.family == .chinese && result.windowAnchor > 0
         _ = dictionaryCoordinator.performLookup(
-            text: result.text,
+            text: usesWindow ? result.lookupWindow : result.text,
             language: lookupLanguage,
+            anchorOffset: usesWindow ? result.windowAnchor : 0,
             contextText: result.fullText,
             anchorRect: result.charRect,
             charRects: result.charRects,

@@ -41,6 +41,13 @@ class TextRecognizer {
         let fullText: String
         var charRect: CGRect
         var charRects: [CGRect]
+        /// `text` widened backwards by a few characters, for lookups that must match a word the tap
+        /// landed inside. hoshidicts only matches prefixes of the string it is given, so a slice that
+        /// begins at the tapped character cannot find 经济 when the tap was on 济.
+        var lookupWindow: String = ""
+        /// Where the tapped character sits inside `lookupWindow`. A result whose match is not longer
+        /// than this starts before the tap and does not contain it.
+        var windowAnchor: Int = 0
     }
 
     struct ParagraphOverlay {
