@@ -47,6 +47,25 @@ not expose a per-turn counter. The review was a manual read of the whole diff pl
 - cost: $0.24 (the input bill jumped because it read the whole dictionary and popup tree)
 - code: 7 files changed, +234 / -9, plus 3 new files (catalogue, lookup language, settings sheet)
 
+## pi runs, cards 04 and 05
+
+- card 04 (profiles, language tags, CC-Canto): 12 min 4 s, 73 turns, 99 tool calls, 5.7M tokens, $0.11
+- card 05 (order regroup, Edit button, Pleco): 5 min 8 s, 40 turns, 51 tool calls, 1.8M tokens, $0.04
+- together: 14 files changed, +448 / −70
+
+## CI v8
+
+- run 48039558630, commit `1592547`, 12 min 59 s, success
+- artifact 14,976,471 bytes, sha256 `f44ddc1a90ecfa3488824d4eda92a5f99d9c24f5ab44ad2974adf48471648fe9`
+- served at `https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-1592547.ipa` (200)
+- in the bundle: `shirabelookup` and `plecoapi` in `LSApplicationQueriesSchemes`, both URL builders,
+  the CC-Canto catalogue URL, the App Shortcut metadata
+
+## CI v7
+
+- run 48034581379, commit `e6fab4b`, 10 min 57 s, success — the Liquid Glass chrome
+- served at `https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-e6fab4b.ipa` (kept as rollback)
+
 ## CI v6
 
 - run 48031660117, commit `425b5f4`, 10 min 2 s, success
