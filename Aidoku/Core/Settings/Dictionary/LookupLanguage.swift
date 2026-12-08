@@ -14,6 +14,8 @@ extension DictionarySettings {
         case japanese = "ja"
         case simplifiedChinese = "zh-Hans"
         case traditionalChinese = "zh-Hant"
+        /// Cantonese is a separate profile so a Jyutping dictionary cannot answer a Mandarin lookup.
+        case cantonese = "yue"
 
         /// The external dictionary app the popup hands a headword to for this language.
         enum ExternalDictionary {
@@ -26,6 +28,7 @@ extension DictionarySettings {
                 case .japanese: NSLocalizedString("LOOKUP_LANGUAGE_JAPANESE")
                 case .simplifiedChinese: NSLocalizedString("LOOKUP_LANGUAGE_SIMPLIFIED_CHINESE")
                 case .traditionalChinese: NSLocalizedString("LOOKUP_LANGUAGE_TRADITIONAL_CHINESE")
+                case .cantonese: NSLocalizedString("LOOKUP_LANGUAGE_CANTONESE")
             }
         }
 
@@ -35,6 +38,8 @@ extension DictionarySettings {
                 case .japanese: "ja-JP"
                 case .simplifiedChinese: "zh-Hans"
                 case .traditionalChinese: "zh-Hant"
+                // Cantonese is written in the same characters; OCR cannot tell them apart
+                case .cantonese: "zh-Hant"
             }
         }
 
@@ -44,17 +49,24 @@ extension DictionarySettings {
         enum Family {
             case japanese
             case chinese
+            case cantonese
         }
 
+        /// Japanese, Mandarin and Cantonese each answer only from their own dictionaries. The two
+        /// Mandarin scripts share, because a CC-CEDICT or 萌典 entry is reachable from either.
         var family: Family {
-            self == .japanese ? .japanese : .chinese
+            switch self {
+                case .japanese: .japanese
+                case .simplifiedChinese, .traditionalChinese: .chinese
+                case .cantonese: .cantonese
+            }
         }
 
         /// Shirabe Jisho is the Japanese dictionary app, Pleco the Chinese one.
         var externalDictionary: ExternalDictionary {
             switch self {
                 case .japanese: .shirabe
-                case .simplifiedChinese, .traditionalChinese: .pleco
+                case .simplifiedChinese, .traditionalChinese, .cantonese: .pleco
             }
         }
 

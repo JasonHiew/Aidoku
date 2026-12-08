@@ -109,8 +109,15 @@ class DictionaryManager {
                 dictInfo.category = configDict.category ?? .none
                 // an older install has no tag in config, but the index still records the release it
                 // came from, so a catalogue dictionary can be recognised without downloading again
-                dictInfo.language = configDict.language.flatMap(DictionarySettings.LookupLanguage.init(rawValue:))
-                    ?? DictionaryCatalog.language(forDownloadUrl: dictInfo.index.downloadUrl)
+                let catalogueLanguage = DictionaryCatalog.language(forDownloadUrl: dictInfo.index.downloadUrl)
+                var language = configDict.language.flatMap(DictionarySettings.LookupLanguage.init(rawValue:))
+                    ?? catalogueLanguage
+                // the Cantonese dictionary used to be tagged Traditional, which put Jyutping readings
+                // in front of Mandarin lookups; correct that tag once, on load
+                if catalogueLanguage == .cantonese, language == .traditionalChinese {
+                    language = .cantonese
+                }
+                dictInfo.language = language
                 result.append(dictInfo)
             }
         }

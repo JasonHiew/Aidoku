@@ -627,6 +627,7 @@
 "LOOKUP_LANGUAGE_JAPANESE" = "Japanese";
 "LOOKUP_LANGUAGE_SIMPLIFIED_CHINESE" = "Simplified Chinese";
 "LOOKUP_LANGUAGE_TRADITIONAL_CHINESE" = "Traditional Chinese";
+"LOOKUP_LANGUAGE_CANTONESE" = "Cantonese";
 "DICTIONARY_LANGUAGE_UNSPECIFIED" = "Unspecified";
 "DICTIONARY_LANGUAGE_NOTE" = "Lookup results are filtered to the dictionaries tagged with the language being looked up. A dictionary with no tag counts as Japanese.";
 "CHINESE_DICTIONARIES" = "Chinese Dictionaries";

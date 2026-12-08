@@ -134,7 +134,8 @@ extension DictionarySettings.LookupLanguage: AppEnum {
             ),
             .traditionalChinese: DisplayRepresentation(
                 title: LocalizedStringResource("LOOKUP_LANGUAGE_TRADITIONAL_CHINESE")
-            )
+            ),
+            .cantonese: DisplayRepresentation(title: LocalizedStringResource("LOOKUP_LANGUAGE_CANTONESE"))
         ]
     }
 }

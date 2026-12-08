@@ -43,7 +43,7 @@ enum DictionaryCatalog {
             title: "CC-Canto",
             subtitle: NSLocalizedString("CATALOG_CC_CANTO_SUBTITLE"),
             url: URL(string: "https://github.com/MarvNC/cc-cedict-yomitan/releases/latest/download/CC-Canto.zip")!,
-            language: .traditionalChinese,
+            language: .cantonese,
             approximateSize: "1.7 MB",
             licenseNote: "CC BY-SA 3.0"
         ),
