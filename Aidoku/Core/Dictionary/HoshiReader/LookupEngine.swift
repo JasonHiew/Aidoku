@@ -107,7 +107,9 @@ class LookupEngine {
             return lookup(window, maxResults: maxResults, scanLength: scanLength, language: language)
         }
 
-        var best: [String: LookupResult] = [:]
+        // (start, length) decides the order: a word that begins closest to the tap without passing
+        // it is the one the tap was inside, and among words at the same start the longest wins
+        var best: [String: (start: Int, length: Int, result: LookupResult)] = [:]
         for start in max(0, anchor - lookback)...anchor {
             let suffix = String(characters[start...])
             let skipped = anchor - start
@@ -116,17 +118,22 @@ class LookupEngine {
                 let matchedLength = String(result.matched).count
                 guard matchedLength > skipped else { continue }
                 let key = String(result.term.expression) + "\u{1}" + String(result.term.reading)
-                if let existing = best[key], String(existing.matched).count >= matchedLength {
-                    continue
+                if let existing = best[key] {
+                    let better = start > existing.start
+                        || (start == existing.start && matchedLength > existing.length)
+                    guard better else { continue }
                 }
-                best[key] = result
+                best[key] = (start, matchedLength, result)
             }
         }
 
         let ordered = best.values.sorted { lhs, rhs in
-            String(lhs.matched).count > String(rhs.matched).count
+            if lhs.start != rhs.start {
+                return lhs.start > rhs.start
+            }
+            return lhs.length > rhs.length
         }
-        return finish(Array(ordered.prefix(maxResults)), language: language)
+        return finish(ordered.prefix(maxResults).map(\.result), language: language)
     }
 
     private func rawLookup(_ str: String, maxResults: Int, scanLength: Int) -> [LookupResult] {
