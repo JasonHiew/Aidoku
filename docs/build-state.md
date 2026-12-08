@@ -2,12 +2,25 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v9)
+## Install this (v10)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-5cc8dd3.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-a78983a.ipa`
 
-14.97 MB, sha256 `f2529d11b950668d12cb604967c909ded36efa2591bae6674cac0fc5e9cbf6f2`, commit `5cc8dd3`,
-CI run 48071185700, 17m41s, success. Installs over v8 as an upgrade.
+14.98 MB, sha256 `8b6d21ef9db9903fb7a898f7113a69694990d27701278ff782bb4eaa6ce0d96f`, commit `a78983a`,
+CI run 48094584183, 11m10s build, success. Installs over v9 as an upgrade.
+
+### v10 — Chinese lookups find the word the tap is inside
+
+hoshidicts only resolves prefixes of the string it is given, so a tap in the middle of 经济 handed it
+济 and nothing before it. For a Chinese profile the engine is now called once per start position up to
+four characters before the tap, and a candidate counts only when its match reaches past the tapped
+character; a single-character match stands only when no word covers the tap. Verified against the real
+engine on the Mac with CC-CEDICT: 中华人民共和国的经济 tapped at 经 gives 经济, 经济论坛 tapped at 济
+gives 经济, 社会主义经济 tapped at 经 gives 经济, and 世界经济论坛 tapped at 世 still gives the full
+term. Japanese is untouched.
+
+Known limit: the back-window comes from the tapped cluster only, so an OCR split between clusters
+cannot be crossed.
 
 ### v9 — Chinese profiles that were starved
 
@@ -68,7 +81,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v9 | `5cc8dd3` | family profiles, tag backfill, empty-filter fallback | `aidoku-ocr-5cc8dd3.ipa` |
+| v10 | `a78983a` | Chinese covering lookup (tap inside a word) | `aidoku-ocr-a78983a.ipa` |
+| v9 | `5cc8dd3` | family profiles, tag backfill, empty-filter fallback | `aidoku-ocr-5cc8dd3.ipa` (rollback) |
 | v8 | `1592547` | profiles, order, Pleco, CC-Canto | `aidoku-ocr-1592547.ipa` (rollback) |
 | v6 and earlier | | Chinese lookup, AA sheet, catalogue, pinch zoom, OCR cluster order, Shirabe headword | deleted |
 
