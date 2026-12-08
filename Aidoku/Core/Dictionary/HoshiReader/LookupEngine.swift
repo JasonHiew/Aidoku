@@ -74,18 +74,72 @@ class LookupEngine {
     ///
     /// Either way the survivors are re-grouped to follow the dictionary list; see
     /// `regroupByDictionary(_:)`.
-    /// - Parameter anchorOffset: characters at the front of `str` that sit before the tapped one. A
-    ///   match no longer than this stops before the tap, so it is dropped: with the window widened
-    ///   backwards, that is what keeps a word the tap landed inside instead of a neighbouring one.
     func lookup(
         _ str: String,
         maxResults: Int = 16,
         scanLength: Int = 16,
-        language: DictionarySettings.LookupLanguage? = nil,
-        anchorOffset: Int = 0
+        language: DictionarySettings.LookupLanguage? = nil
     ) -> [LookupResult] {
+        finish(rawLookup(str, maxResults: maxResults, scanLength: scanLength), language: language)
+    }
+
+    /// Looks a tapped character up so that a word it sits inside is found.
+    ///
+    /// hoshidicts resolves the longest **prefix** of the string it is given and never looks past the
+    /// end of it, so a string starting at the tapped character cannot match 经济 when the tap was on
+    /// 济. The engine is therefore called once per start position within `lookback` characters before
+    /// the tap, and a match only counts when its length reaches past that character. The longest
+    /// covering match leads, which is the enclosing word.
+    ///
+    /// - Parameters:
+    ///   - window: the recognised text around the tap, at least `anchor + 1` characters.
+    ///   - anchor: the index of the tapped character inside `window`.
+    func lookupCovering(
+        _ window: String,
+        anchor: Int,
+        maxResults: Int = 16,
+        scanLength: Int = 16,
+        language: DictionarySettings.LookupLanguage? = nil,
+        lookback: Int = 4
+    ) -> [LookupResult] {
+        let characters = Array(window)
+        guard anchor > 0, anchor < characters.count else {
+            return lookup(window, maxResults: maxResults, scanLength: scanLength, language: language)
+        }
+
+        var best: [String: LookupResult] = [:]
+        for start in max(0, anchor - lookback)...anchor {
+            let suffix = String(characters[start...])
+            let skipped = anchor - start
+            for result in rawLookup(suffix, maxResults: maxResults, scanLength: scanLength) {
+                // a match has to reach past the tapped character to be the word that was touched
+                let matchedLength = String(result.matched).count
+                guard matchedLength > skipped else { continue }
+                let key = String(result.term.expression) + "\u{1}" + String(result.term.reading)
+                if let existing = best[key], String(existing.matched).count >= matchedLength {
+                    continue
+                }
+                best[key] = result
+            }
+        }
+
+        let ordered = best.values.sorted { lhs, rhs in
+            String(lhs.matched).count > String(rhs.matched).count
+        }
+        return finish(Array(ordered.prefix(maxResults)), language: language)
+    }
+
+    private func rawLookup(_ str: String, maxResults: Int, scanLength: Int) -> [LookupResult] {
         guard let bundle else { return [] }
-        var results = Array(bundle.lookup.lookup(std.string(str), Int32(maxResults), scanLength, LookupOptions()))
+        return Array(bundle.lookup.lookup(std.string(str), Int32(maxResults), scanLength, LookupOptions()))
+    }
+
+    /// The language filter and the dictionary-order regrouping every lookup ends with.
+    private func finish(
+        _ results: [LookupResult],
+        language: DictionarySettings.LookupLanguage?
+    ) -> [LookupResult] {
+        var results = results
 
         if let language {
             let titles = DictionaryManager.shared.termDictionaryTitles(for: language)
@@ -104,14 +158,6 @@ class LookupEngine {
             }
         }
 
-        if anchorOffset > 0 {
-            let covering = results.filter { String($0.matched).count > anchorOffset }
-            if !covering.isEmpty {
-                results = covering
-            }
-        }
-
-        // the filters only drop results, so the surviving ones keep the order applied here
         return Self.regroupByDictionary(results)
     }
 

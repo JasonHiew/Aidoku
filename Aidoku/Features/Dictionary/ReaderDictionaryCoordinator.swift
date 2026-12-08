@@ -77,6 +77,9 @@ final class ReaderDictionaryCoordinator {
     /// - Parameter language: when non-nil, only results carrying a glossary from a dictionary in
     ///   that language are shown, which is what keeps a Chinese profile from answering with JMdict.
     ///   The reader passes nil and keeps every dictionary.
+    /// - Parameter anchorOffset: how many characters of `text` sit before the tapped one. Non-zero
+    ///   switches to `lookupCovering`, which tries every start within the window so a word the tap
+    ///   landed inside is still found; the reader passes zero and keeps the plain prefix lookup.
     ///
     /// The popup always offers the hand-off button; `language` decides whether it opens Shirabe Jisho
     /// or Pleco.
@@ -95,11 +98,9 @@ final class ReaderDictionaryCoordinator {
     ) -> (openedPopup: Bool, matchedChars: Int) {
         guard let owner else { return (false, 0) }
 
-        let entries: [LookupResult] = LookupEngine.shared.lookup(
-            text,
-            language: language,
-            anchorOffset: anchorOffset
-        )
+        let entries: [LookupResult] = anchorOffset > 0
+            ? LookupEngine.shared.lookupCovering(text, anchor: anchorOffset, language: language)
+            : LookupEngine.shared.lookup(text, language: language)
         guard !entries.isEmpty else { return (false, 0) }
         let sentence = contextText.flatMap { Self.sentence(containing: text, in: $0) } ?? text
         let clozeText = String(entries[0].matched)
