@@ -2,13 +2,24 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v8)
+## Install this (v9)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-1592547.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-5cc8dd3.ipa`
 
-14.98 MB, sha256 `f44ddc1a90ecfa3488824d4eda92a5f99d9c24f5ab44ad2974adf48471648fe9`, commit `1592547`,
-CI run 48039558630, 12m59s, success. Installs over an earlier build as an upgrade, same bundle id
-`app.aidoku.Aidoku` 0.9.1 (2).
+14.97 MB, sha256 `f2529d11b950668d12cb604967c909ded36efa2591bae6674cac0fc5e9cbf6f2`, commit `5cc8dd3`,
+CI run 48071185700, 17m41s, success. Installs over v8 as an upgrade.
+
+### v9 — Chinese profiles that were starved
+
+The profile filter compared the exact language tag. Dictionaries imported before the tags existed have
+no tag and count as Japanese, so with one dictionary tagged Traditional, the Simplified profile matched
+nothing, the filter emptied the result set, and the popup never appeared. Now:
+
+- profiles match the script **family**, so every Chinese dictionary answers both Chinese profiles;
+- an untagged dictionary is recognised from the catalogue release url its index recorded, so a
+  pre-v8 install needs no re-download;
+- glossary names are compared without the release date in brackets, which catalogue titles carry;
+- an empty filter falls back to the unfiltered results, so a lookup always produces a popup.
 
 ## What is in v8
 
@@ -57,8 +68,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v8 | `1592547` | profiles, order, Pleco, CC-Canto | `aidoku-ocr-1592547.ipa` |
-| v7 | `e6fab4b` | Liquid Glass chrome | `aidoku-ocr-e6fab4b.ipa` (rollback) |
+| v9 | `5cc8dd3` | family profiles, tag backfill, empty-filter fallback | `aidoku-ocr-5cc8dd3.ipa` |
+| v8 | `1592547` | profiles, order, Pleco, CC-Canto | `aidoku-ocr-1592547.ipa` (rollback) |
 | v6 and earlier | | Chinese lookup, AA sheet, catalogue, pinch zoom, OCR cluster order, Shirabe headword | deleted |
 
 ## Known rough edges

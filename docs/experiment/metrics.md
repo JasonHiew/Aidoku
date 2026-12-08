@@ -53,6 +53,12 @@ not expose a per-turn counter. The review was a manual read of the whole diff pl
 - card 05 (order regroup, Edit button, Pleco): 5 min 8 s, 40 turns, 51 tool calls, 1.8M tokens, $0.04
 - together: 14 files changed, +448 / −70
 
+## CI v9
+
+- run 48071185700, commit `5cc8dd3`, 17 min 41 s (slow runner), success
+- artifact 14,974,391 bytes, sha256 `f2529d11b950668d12cb604967c909ded36efa2591bae6674cac0fc5e9cbf6f2`
+- served at `https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-5cc8dd3.ipa` (200)
+
 ## CI v8
 
 - run 48039558630, commit `1592547`, 12 min 59 s, success
