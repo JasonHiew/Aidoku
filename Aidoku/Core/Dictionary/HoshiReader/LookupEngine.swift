@@ -127,7 +127,12 @@ class LookupEngine {
             }
         }
 
-        let ordered = best.values.sorted { lhs, rhs in
+        // A one-character match is what the old behaviour fell back to, so it only stands when no
+        // real word covers the tap. Among real words the one whose start is closest to the tap wins,
+        // and at the same start the longer one does.
+        let coveringWords = best.values.filter { $0.length > 1 }
+        let candidates = coveringWords.isEmpty ? Array(best.values) : Array(coveringWords)
+        let ordered = candidates.sorted { lhs, rhs in
             if lhs.start != rhs.start {
                 return lhs.start > rhs.start
             }
