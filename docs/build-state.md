@@ -2,12 +2,19 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v10)
+## Install this (v11)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-a78983a.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-fc459f2.ipa`
 
-14.98 MB, sha256 `8b6d21ef9db9903fb7a898f7113a69694990d27701278ff782bb4eaa6ce0d96f`, commit `a78983a`,
-CI run 48094584183, 11m10s build, success. Installs over v9 as an upgrade.
+14.98 MB, sha256 `4686d2cbf4724ff9623c9bb13875225687d39ecd900b6326c3789d562429cdd1`, commit `fc459f2`,
+CI run 48121504816, 7m3s build, success. Installs over v10 as an upgrade.
+
+### v11 — Cantonese is its own profile
+
+CC-Canto was tagged Traditional Chinese, so its Jyutping entries could lead a Mandarin lookup
+(observed on 也不 as jaa5 bat1). Cantonese is now a separate family: it answers only from dictionaries
+tagged Cantonese, and the catalogue tags CC-Canto accordingly. An install carrying the old
+Traditional tag is corrected on load, so no retagging is needed.
 
 ### v10 — Chinese lookups find the word the tap is inside
 
@@ -81,7 +88,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v10 | `a78983a` | Chinese covering lookup (tap inside a word) | `aidoku-ocr-a78983a.ipa` |
+| v11 | `fc459f2` | Cantonese profile, CC-Canto retag | `aidoku-ocr-fc459f2.ipa` |
+| v10 | `a78983a` | Chinese covering lookup (tap inside a word) | `aidoku-ocr-v10-20261208.ipa` (rollback) |
 | v9 | `5cc8dd3` | family profiles, tag backfill, empty-filter fallback | `aidoku-ocr-5cc8dd3.ipa` (rollback) |
 | v8 | `1592547` | profiles, order, Pleco, CC-Canto | `aidoku-ocr-1592547.ipa` (rollback) |
 | v6 and earlier | | Chinese lookup, AA sheet, catalogue, pinch zoom, OCR cluster order, Shirabe headword | deleted |
