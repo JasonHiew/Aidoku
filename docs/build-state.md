@@ -105,10 +105,10 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v12 | `83b9191` | anchor-0 covering rule, highlight over the word, trace chip | `aidoku-ocr-83b9191.ipa` |
-| v11 | `fc459f2` | Cantonese profile, CC-Canto retag | `aidoku-ocr-fc459f2.ipa` |
-| v10 | `a78983a` | Chinese covering lookup (tap inside a word) | `aidoku-ocr-v10-20261208.ipa` (rollback) |
-| v9 | `5cc8dd3` | family profiles, tag backfill, empty-filter fallback | `aidoku-ocr-5cc8dd3.ipa` (rollback) |
+| v12 | `83b9191` | anchor-0 covering rule, highlight over the word, trace chip | `aidoku-ocr-83b9191.ipa` (only copy kept) |
+| v11 | `fc459f2` | Cantonese profile, CC-Canto retag | deleted 9 Dec (space) |
+| v10 | `a78983a` | Chinese covering lookup (tap inside a word) | deleted 9 Dec (space) |
+| v9 | `5cc8dd3` | family profiles, tag backfill, empty-filter fallback | deleted 9 Dec (space) |
 | v8 | `1592547` | profiles, order, Pleco, CC-Canto | `aidoku-ocr-1592547.ipa` (rollback) |
 | v6 and earlier | | Chinese lookup, AA sheet, catalogue, pinch zoom, OCR cluster order, Shirabe headword | deleted |
 
