@@ -2,13 +2,25 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v12)
+## Install this (v13)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-83b9191.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-237bede.ipa`
 
-14,985,993 bytes, sha256 `de0e07d24f973edddac2cd90926127e83c891b1d243a78bbfc569eb3975c3595`, commit `83b9191`,
-CI run 48129213853, success. Installs over v11 as an upgrade. Mac compile gate at the same commit:
+15,032,300 bytes, sha256 `b71f8ea621222f7f17b7be518251e4a4e92287cdd4d4f696bdc4beeadfa9c1b9`, commit `237bede`,
+CI run 48216852221, success. Installs over v12 as an upgrade. Mac compile gate at the same commit:
 `** BUILD SUCCEEDED **`, zero errors.
+
+### v13 - dictionary profiles
+
+A profile is a name, one lookup language, and the exact term dictionaries allowed to answer. Lookup
+results are filtered by those titles, so a Traditional or Cantonese dictionary cannot reach a
+Simplified lookup through the family rule. The active profile writes its language to
+`Dictionary.lookupLanguage`, so OCR and the popup hand-off button follow it.
+
+Seeded on first use as Japanese, 简体中文 and 繁體中文 from the tags already installed. Switch from
+Settings → Dictionaries (tap a row) or from the AA sheet in the screenshot screen; the chevron on a
+row opens the editor, where each installed dictionary is a toggle. A profile with nothing switched on
+falls back to the language filter rather than answering with nothing.
 
 ### v12 — a tap on the first character of a word resolves the word
 
@@ -105,7 +117,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v12 | `83b9191` | anchor-0 covering rule, highlight over the word, trace chip | `aidoku-ocr-83b9191.ipa` (only copy kept) |
+| v13 | `237bede` | dictionary profiles with per-profile dictionaries | `aidoku-ocr-237bede.ipa` (only copy kept) |
+| v12 | `83b9191` | anchor-0 covering rule, highlight over the word, trace chip | deleted 9 Dec (space) |
 | v11 | `fc459f2` | Cantonese profile, CC-Canto retag | deleted 9 Dec (space) |
 | v10 | `a78983a` | Chinese covering lookup (tap inside a word) | deleted 9 Dec (space) |
 | v9 | `5cc8dd3` | family profiles, tag backfill, empty-filter fallback | deleted 9 Dec (space) |
