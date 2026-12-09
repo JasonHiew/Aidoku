@@ -140,9 +140,15 @@ struct DictionaryProfileEditorView: View {
 
     private func save() {
         guard isLoaded, var profile = profileStore.profile(id: profileID) else { return }
-        profile.name = name
+        // an emptied name field keeps the last good name rather than saving a blank row in the list
+        // and the picker; the add sheet has the same rule
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            profile.name = trimmed
+        }
         profile.language = language
-        profile.titles = Array(titles)
+        profile.titles = Array(titles).sorted()
+        profile.titlesSeeded = true
         profileStore.update(profile)
     }
 }

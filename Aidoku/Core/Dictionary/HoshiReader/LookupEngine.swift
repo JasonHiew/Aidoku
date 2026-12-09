@@ -126,38 +126,59 @@ class LookupEngine {
             )
         }
 
-        // (start, length) decides the order: a word that begins closest to the tap without passing
-        // it is the one the tap was inside, and among words at the same start the longest wins
-        var best: [String: (start: Int, length: Int, result: LookupResult)] = [:]
-        for start in max(0, anchor - lookback)...anchor {
-            let suffix = String(characters[start...])
-            let skipped = anchor - start
-            for result in rawLookup(suffix, maxResults: maxResults, scanLength: scanLength) {
-                // a match has to reach past the tapped character to be the word that was touched
-                let matchedLength = String(result.matched).count
-                guard matchedLength > skipped else { continue }
-                let key = String(result.term.expression) + "\u{1}" + String(result.term.reading)
-                if let existing = best[key] {
-                    let better = start > existing.start
-                        || (start == existing.start && matchedLength > existing.length)
-                    guard better else { continue }
+        // A compound only counts when a dictionary that may answer provides it. Filtering after the
+        // ranking would let a compound from an excluded dictionary crowd out the one-character
+        // fallback from a dictionary that is allowed, which is how a Chinese tap inside a word that
+        // only JMdict covers came back empty with a profile active.
+        let allowed = allowedKeys(language: language, titles: titles)
+
+        func collect(keys: Set<String>?) -> [String: (start: Int, length: Int, result: LookupResult)] {
+            var best: [String: (start: Int, length: Int, result: LookupResult)] = [:]
+            for start in max(0, anchor - lookback)...anchor {
+                let suffix = String(characters[start...])
+                let skipped = anchor - start
+                for result in rawLookup(suffix, maxResults: maxResults, scanLength: scanLength) {
+                    guard matches(result, keys: keys) else { continue }
+                    // a match has to reach past the tapped character to be the word that was touched
+                    let matchedLength = String(result.matched).count
+                    guard matchedLength > skipped else { continue }
+                    let key = String(result.term.expression) + "\u{1}" + String(result.term.reading)
+                    if let existing = best[key] {
+                        let better = start > existing.start
+                            || (start == existing.start && matchedLength > existing.length)
+                        guard better else { continue }
+                    }
+                    best[key] = (start, matchedLength, result)
                 }
-                best[key] = (start, matchedLength, result)
             }
+            return best
+        }
+
+        var best = collect(keys: allowed)
+        if best.isEmpty, allowed != nil {
+            // nothing the profile allows answers this tap, so show the unfiltered set rather than
+            // swallowing the tap: an empty screen reads as a broken lookup, not as a strict profile
+            best = collect(keys: nil)
         }
 
         // A one-character match is what the old behaviour fell back to, so it only stands when no
-        // real word covers the tap. Among real words the one whose start is closest to the tap wins,
-        // and at the same start the longer one does.
+        // real word covers the tap. Among real words the one that ends furthest past the tap wins,
+        // because that is the word the tap sits inside: 日本人 beats 本人 for a tap on 本 even though
+        // 本人 starts closer to it.
         let coveringWords = best.values.filter { $0.length > 1 }
         let candidates = coveringWords.isEmpty ? Array(best.values) : Array(coveringWords)
         let ordered = candidates.sorted { lhs, rhs in
-            if lhs.start != rhs.start {
-                return lhs.start > rhs.start
+            let lhsEnd = lhs.start + lhs.length
+            let rhsEnd = rhs.start + rhs.length
+            if lhsEnd != rhsEnd {
+                return lhsEnd > rhsEnd
             }
-            return lhs.length > rhs.length
+            if lhs.length != rhs.length {
+                return lhs.length > rhs.length
+            }
+            return lhs.start > rhs.start
         }
-        return finish(ordered.prefix(maxResults).map(\.result), language: language, titles: titles)
+        return Self.pinWinner(ordered.prefix(maxResults).map(\.result))
     }
 
     private func rawLookup(_ str: String, maxResults: Int, scanLength: Int) -> [LookupResult] {
@@ -165,44 +186,77 @@ class LookupEngine {
         return Array(bundle.lookup.lookup(std.string(str), Int32(maxResults), scanLength, LookupOptions()))
     }
 
-    /// The language filter and the dictionary-order regrouping every lookup ends with.
+    /// The language filter and the dictionary-order regrouping the plain lookup ends with.
+    ///
+    /// A filter that keeps nothing falls back to the unfiltered set, because a popup on screen is
+    /// better than a tap that appears to do nothing.
     private func finish(
         _ results: [LookupResult],
         language: DictionarySettings.LookupLanguage?,
         titles: Set<String>?
     ) -> [LookupResult] {
-        var results = results
+        guard let keys = allowedKeys(language: language, titles: titles) else {
+            return Self.regroupByDictionary(results)
+        }
+        let filtered = results.filter { matches($0, keys: keys) }
+        return Self.regroupByDictionary(filtered.isEmpty ? results : filtered)
+    }
 
-        // an empty selection falls back to the language family rather than answering with nothing:
-        // a profile seeded before any dictionary was installed would otherwise leave the lookup
-        // screen dead, which reads as a bug rather than as an empty selection
+    /// The dictionary keys a lookup may answer from, or `nil` for no filter.
+    ///
+    /// A profile's titles go stale when a dictionary is deleted or renamed, so they are intersected
+    /// with the installed titles first: a profile whose dictionaries are all gone falls back to its
+    /// language family instead of answering with nothing.
+    func allowedKeys(
+        language: DictionarySettings.LookupLanguage?,
+        titles: Set<String>?
+    ) -> Set<String>? {
         if let titles, !titles.isEmpty {
-            let keys = Set(titles.map(Self.dictionaryKey))
-            results = results.filter { result in
-                for glossary in result.term.glossaries
-                where keys.contains(Self.dictionaryKey(String(glossary.dict_name))) {
-                    return true
-                }
-                return false
-            }
-        } else if let language {
-            let titles = DictionaryManager.shared.termDictionaryTitles(for: language)
-            let keys = Set(titles.map(Self.dictionaryKey))
-            let filtered = results.filter { result in
-                for glossary in result.term.glossaries
-                where keys.contains(Self.dictionaryKey(String(glossary.dict_name))) {
-                    return true
-                }
-                return false
-            }
-            // a profile with no dictionary of its family must still answer rather than swallow the
-            // tap: falling back to the unfiltered set is what keeps a popup on screen
-            if !filtered.isEmpty {
-                results = filtered
+            let installed = Set(
+                DictionaryManager.shared.termDictionaries.map { Self.dictionaryKey($0.index.title) }
+            )
+            let keys = Set(titles.map(Self.dictionaryKey)).intersection(installed)
+            if !keys.isEmpty {
+                return keys
             }
         }
+        guard let language else { return nil }
+        let family = DictionaryManager.shared.termDictionaryTitles(for: language)
+        let keys = Set(family.map(Self.dictionaryKey))
+        return keys.isEmpty ? nil : keys
+    }
 
-        return Self.regroupByDictionary(results)
+    private func matches(_ result: LookupResult, keys: Set<String>?) -> Bool {
+        guard let keys else { return true }
+        for glossary in result.term.glossaries
+        where keys.contains(Self.dictionaryKey(String(glossary.dict_name))) {
+            return true
+        }
+        return false
+    }
+
+    /// Regroups the chosen entries into dictionary order but keeps the covering winner at the front.
+    ///
+    /// The popup, the cloze and the highlight all read the first entry as the word that was tapped,
+    /// so letting the regroup move a different word ahead of it would show the right popup for the
+    /// wrong word.
+    private static func pinWinner(_ chosen: [LookupResult]) -> [LookupResult] {
+        let grouped = regroupByDictionary(chosen)
+        guard
+            let winner = chosen.first,
+            let index = grouped.firstIndex(where: { sameEntry($0, winner) }),
+            index > 0
+        else {
+            return grouped
+        }
+        var ordered = grouped
+        ordered.insert(ordered.remove(at: index), at: 0)
+        return ordered
+    }
+
+    private static func sameEntry(_ lhs: LookupResult, _ rhs: LookupResult) -> Bool {
+        String(lhs.term.expression) == String(rhs.term.expression)
+            && String(lhs.term.reading) == String(rhs.term.reading)
     }
 
     /// Re-orders results so the dictionaries appear in the order the user put them in.
@@ -220,28 +274,32 @@ class LookupEngine {
     private static func regroupByDictionary(_ results: [LookupResult]) -> [LookupResult] {
         let dictionaries = DictionaryManager.shared.termDictionaries
         var position: [String: Int] = [:]
-        for (index, dictionary) in dictionaries.enumerated() where position[dictionary.index.title] == nil {
-            position[dictionary.index.title] = index
+        for (index, dictionary) in dictionaries.enumerated() {
+            let key = Self.dictionaryKey(dictionary.index.title)
+            if position[key] == nil {
+                position[key] = index
+            }
         }
         // strictly after every index above, so an uninstalled title never sorts between two installed ones
         let unknown = dictionaries.count
 
         var groups: [String: [LookupResult]] = [:]
-        var titles: [String] = []
+        var keys: [String] = []
         var keyless: [LookupResult] = []
         for result in results {
             guard let title = firstGlossaryTitle(of: result) else {
                 keyless.append(result)
                 continue
             }
-            if groups[title] == nil {
-                titles.append(title)
+            let key = Self.dictionaryKey(title)
+            if groups[key] == nil {
+                keys.append(key)
             }
-            groups[title, default: []].append(result)
+            groups[key, default: []].append(result)
         }
 
         // ties keep first-seen order, which is the engine's order for titles that share a rank
-        let ranked = titles.enumerated().sorted { lhs, rhs in
+        let ranked = keys.enumerated().sorted { lhs, rhs in
             let left = position[lhs.element] ?? unknown
             let right = position[rhs.element] ?? unknown
             return left == right ? lhs.offset < rhs.offset : left < right
@@ -249,8 +307,8 @@ class LookupEngine {
 
         var ordered: [LookupResult] = []
         ordered.reserveCapacity(results.count)
-        for (_, title) in ranked {
-            ordered.append(contentsOf: groups[title] ?? [])
+        for (_, key) in ranked {
+            ordered.append(contentsOf: groups[key] ?? [])
         }
         ordered.append(contentsOf: keyless)
         return ordered
@@ -261,7 +319,7 @@ class LookupEngine {
     /// Catalogue titles carry a release date in brackets that some dictionaries do not repeat in
     /// their glossary names, so the bracketed suffix is cut before comparing, and case and stray
     /// whitespace are ignored.
-    private static func dictionaryKey(_ name: String) -> String {
+    static func dictionaryKey(_ name: String) -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard let bracket = trimmed.firstIndex(of: "[") else { return trimmed }
         return String(trimmed[trimmed.startIndex..<bracket]).trimmingCharacters(in: .whitespaces)

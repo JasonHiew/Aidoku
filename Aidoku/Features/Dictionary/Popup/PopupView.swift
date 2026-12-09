@@ -154,6 +154,10 @@ struct PopupView: View {
     /// The dictionary profile this popup belongs to. It filters the words looked up from inside the
     /// popup; `nil` keeps every dictionary, which is what the reader passes.
     let language: DictionarySettings.LookupLanguage?
+    /// The dictionaries a profile allows, as normalised keys. Glossaries from any other dictionary
+    /// are dropped when the popup is built, so a CC-CEDICT-only profile cannot show JMdict sections
+    /// on a word both dictionaries hold. `nil` keeps every glossary, which is what the reader passes.
+    var allowedDictionaryKeys: Set<String>?
 //    let coverURL: URL?
 //    let documentTitle: String?
     var clearSelection: Bool
@@ -378,7 +382,10 @@ struct PopupView: View {
                         scanLength: userConfig.scanLength,
                         language: language
                     )
-                    let entries = Self.buildLookupEntries(lookupResults: results)
+                    let entries = Self.buildLookupEntries(
+                        lookupResults: results,
+                        allowedKeys: allowedDictionaryKeys
+                    )
                     if !entries.isEmpty {
                         backCount += 1
                         forwardCount = 0
@@ -497,7 +504,10 @@ struct PopupView: View {
         )
     }
 
-    private static func buildLookupEntries(lookupResults: [LookupResult]) -> [[String: Any]] {
+    private static func buildLookupEntries(
+        lookupResults: [LookupResult],
+        allowedKeys: Set<String>? = nil
+    ) -> [[String: Any]] {
         var entries: [[String: Any]] = []
         for result in lookupResults {
             let expression = String(result.term.expression)
@@ -512,6 +522,10 @@ struct PopupView: View {
 
             var glossaries: [[String: Any]] = []
             for glossary in result.term.glossaries {
+                if let allowedKeys,
+                   !allowedKeys.contains(LookupEngine.dictionaryKey(String(glossary.dict_name))) {
+                    continue
+                }
                 glossaries.append([
                     "dictionary": String(glossary.dict_name),
                     "content": String(glossary.glossary),
@@ -519,6 +533,9 @@ struct PopupView: View {
                     "termTags": String(glossary.term_tags)
                 ])
             }
+
+            // a result whose glossaries were all filtered out has nothing to show
+            guard !glossaries.isEmpty else { continue }
 
             var frequencies: [[String: Any]] = []
             for frequency in result.term.frequencies {
@@ -582,7 +599,10 @@ struct PopupView: View {
     }
 
     static func buildContent(lookupResults: [LookupResult], userConfig: UserConfig) -> (content: String, lookupEntries: [[String: Any]]) {
-        let entries = buildLookupEntries(lookupResults: lookupResults)
+        let entries = buildLookupEntries(
+            lookupResults: lookupResults,
+            allowedKeys: allowedDictionaryKeys
+        )
 
 //        let collapsedDictionaries = userConfig.collapseMode == .custom
 //        ? ((try? JSONEncoder().encode(DictionaryManager.shared.collapsedDictionaries))

@@ -17,6 +17,10 @@ struct DictionaryProfile: Identifiable, Equatable, Codable {
     var name: String
     var language: DictionarySettings.LookupLanguage
     var titles: [String]
+    /// Whether `titles` has ever been filled. Optional so profiles stored before this existed still
+    /// decode, and `nil` means "not filled yet", which is what an empty profile from an older build
+    /// is. Once true, the profile is left alone: an empty selection is a choice, not a missing seed.
+    var titlesSeeded: Bool?
 }
 
 @available(iOS 18.0, *)
@@ -65,11 +69,13 @@ final class DictionaryProfileStore {
     /// before the editor has been opened.
     @discardableResult
     func add(name: String, language: DictionarySettings.LookupLanguage) -> DictionaryProfile {
+        let titles = DictionaryManager.shared.termDictionaryTitles(for: language).sorted()
         let profile = DictionaryProfile(
             id: UUID(),
             name: name,
             language: language,
-            titles: DictionaryManager.shared.termDictionaryTitles(for: language).sorted()
+            titles: titles,
+            titlesSeeded: !titles.isEmpty
         )
         profiles.append(profile)
         saveProfiles()
@@ -113,10 +119,11 @@ final class DictionaryProfileStore {
     func fillEmptyProfiles() {
         var updated = profiles
         var changed = false
-        for index in updated.indices where updated[index].titles.isEmpty {
+        for index in updated.indices where updated[index].titlesSeeded != true {
             let titles = DictionaryManager.shared.termDictionaryTitles(for: updated[index].language).sorted()
             guard !titles.isEmpty else { continue }
             updated[index].titles = titles
+            updated[index].titlesSeeded = true
             changed = true
         }
         guard changed else { return }
@@ -163,11 +170,13 @@ final class DictionaryProfileStore {
             ("简体中文", DictionarySettings.LookupLanguage.simplifiedChinese),
             ("繁體中文", DictionarySettings.LookupLanguage.traditionalChinese)
         ].map { name, language in
-            DictionaryProfile(
+            let titles = DictionaryManager.shared.termDictionaryTitles(for: language).sorted()
+            return DictionaryProfile(
                 id: UUID(),
                 name: name,
                 language: language,
-                titles: DictionaryManager.shared.termDictionaryTitles(for: language).sorted()
+                titles: titles,
+                titlesSeeded: !titles.isEmpty
             )
         }
     }

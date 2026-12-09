@@ -50,8 +50,8 @@ extension TextRecognizer {
 
         for clusterIndex in orderedCluster {
             let clusterObservation = observations[clusterIndex]
-            let text = clusterObservation.text
-            guard !text.isEmpty else { continue }
+            let characters = clusterObservation.characters
+            guard !characters.isEmpty else { continue }
 
             let startOffset: Int
             if clusterIndex == primaryIndex {
@@ -63,12 +63,14 @@ extension TextRecognizer {
                 continue
             }
 
-            guard startOffset < clusterObservation.characters.count else { continue }
+            // the slice is taken from the character list, not from the observation's string: the
+            // string is trimmed, so an offset counted in characters can land on the wrong place in it
+            // and, at the end of the string, past it
+            guard startOffset < characters.count else { continue }
 
-            let startIndex = text.index(text.startIndex, offsetBy: startOffset)
-            lookupSlice += String(text[startIndex...])
+            lookupSlice += characters[startOffset...].map { $0.text }.joined()
 
-            for character in clusterObservation.characters[startOffset...] {
+            for character in characters[startOffset...] {
                 charRects.append(viewRect(from: character.boundingRect, in: imageView, imageSize: imageSize))
             }
         }
@@ -90,7 +92,7 @@ extension TextRecognizer {
         if bestOffset > 0 {
             // the character list is the exact per-character view, so it is used rather than the raw
             // string, which can carry newlines that the list skips
-            prefix = primaryCharacters[..<bestOffset].map {
+            prefix = primaryCharacters[..<bestOffset].suffix(lookback).map {
                 ($0.text, viewRect(from: $0.boundingRect, in: imageView, imageSize: imageSize))
             }
         }

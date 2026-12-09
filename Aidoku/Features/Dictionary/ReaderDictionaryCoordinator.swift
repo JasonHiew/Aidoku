@@ -131,7 +131,7 @@ final class ReaderDictionaryCoordinator {
 
         if !appendPopup {
             dismissAllPopups()
-            addLookupHighlight(for: entries, text: text, charRects: charRects)
+            addLookupHighlight(for: entries, text: text, anchor: anchorOffset, charRects: charRects)
         }
 
         let popupID = UUID()
@@ -170,6 +170,7 @@ final class ReaderDictionaryCoordinator {
             userConfig: userConfig,
             selectionData: .init(text: clozeText, sentence: sentence, rect: anchorRect, clozeOffset: clozeOffset),
             lookupResults: entries,
+            allowedDictionaryKeys: LookupEngine.shared.allowedKeys(language: language, titles: titles),
             dictionaryStyles: dictionaryStyles,
             availableFrame: availableFrame,
             isVertical: isVertical,
@@ -356,6 +357,7 @@ final class ReaderDictionaryCoordinator {
     private func addLookupHighlight(
         for entries: [LookupResult],
         text: String = "",
+        anchor: Int = 0,
         charRects: [CGRect]
     ) {
         guard
@@ -365,8 +367,14 @@ final class ReaderDictionaryCoordinator {
             return
         }
 
-        let start = text.range(of: matched)
-            .map { text.distance(from: text.startIndex, to: $0.lowerBound) } ?? 0
+        // search from just before the tap, not from the window's first character: a word that also
+        // appears earlier in the window would otherwise be highlighted at the earlier copy
+        let searchStart = text.index(
+            text.startIndex,
+            offsetBy: min(max(0, anchor - 4), text.count)
+        )
+        let start = text.range(of: matched, range: searchStart..<text.endIndex)
+            .map { text.distance(from: text.startIndex, to: $0.lowerBound) } ?? anchor
         guard start < charRects.count else { return }
         let end = min(start + matched.count, charRects.count)
         let rects = charRects[start..<end].map { $0.insetBy(dx: -2, dy: -2) }

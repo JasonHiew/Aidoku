@@ -420,7 +420,6 @@ final class ScreenshotLookupViewController: UIViewController {
         }
 
         analysisTask?.cancel()
-        recognizer?.reset()
         recognizer = nil
         spinner.startAnimating()
 
@@ -431,11 +430,13 @@ final class ScreenshotLookupViewController: UIViewController {
 
         analysisTask = Task { [weak self] in
             let recognizer = TextRecognizer()
-            self?.recognizer = recognizer
 
             await recognizer.analyze(image, language: lookupLanguage.ocrLanguage, forceLanguage: true)
 
+            // published only once the analysis has finished: assigning it first let a tap read
+            // observations while the background analysis was still filling them
             guard let self, !Task.isCancelled else { return }
+            self.recognizer = recognizer
             self.spinner.stopAnimating()
             self.updateAfterAnalysis()
         }
@@ -475,6 +476,7 @@ final class ScreenshotLookupViewController: UIViewController {
         // same conversion the paged reader does before handing the result to the popup
         result.charRect = imageView.convert(result.charRect, to: view)
         result.charRects = result.charRects.map { imageView.convert($0, to: view) }
+        result.windowRects = result.windowRects.map { imageView.convert($0, to: view) }
 
         // Chinese words are short and the tap often lands inside one, so the lookup is handed the
         // widened window plus where the tap sits in it. Japanese keeps the plain slice: it reads

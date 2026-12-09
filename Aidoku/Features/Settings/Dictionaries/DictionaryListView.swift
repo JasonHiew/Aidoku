@@ -220,9 +220,28 @@ struct DictionaryListView: View {
         .sheet(isPresented: $showingAddProfile) {
             addProfileSheet
         }
-        .navigationDestination(item: $pendingProfileID) { profileID in
-            DictionaryProfileEditorView(profileID: profileID)
-        }
+        // the settings tab hosts this list inside a UIKit navigation controller, where
+        // `navigationDestination(item:)` is ignored because there is no SwiftUI NavigationStack, so
+        // the editor is pushed by an activation link, the way the other settings pages do it
+        .background(
+            NavigationLink(
+                isActive: Binding(
+                    get: { pendingProfileID != nil },
+                    set: { isActive in
+                        if !isActive {
+                            pendingProfileID = nil
+                        }
+                    }
+                ),
+                destination: {
+                    if let pendingProfileID {
+                        DictionaryProfileEditorView(profileID: pendingProfileID)
+                    }
+                },
+                label: { EmptyView() }
+            )
+            .hidden()
+        )
         .onAppear {
             // a profile seeded before the first dictionary was installed lists no titles yet
             profileStore.fillEmptyProfiles()
