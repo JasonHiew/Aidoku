@@ -26,12 +26,14 @@ final class ScreenshotLookupViewController: UIViewController {
     /// The OCR language the current `recognizer` was built with, so a settings change can be told
     /// apart from a sheet that was opened and closed again.
     private var analysisLanguage: String?
+    /// Whether the last analysis ran with dictionary lookup enabled.
+    private var analysisEnabled = true
     /// The active profile when the settings sheet was presented. A different profile on close has
     /// to re-run OCR even when both profiles share an OCR language, because the dictionaries that
     /// answer have changed.
     private var presentedProfileID: UUID?
     /// Read the clipboard as soon as the screen appears, unless the caller opted out (`paste=0`).
-    private let autoPaste: Bool
+    private var autoPaste: Bool
     private var didAttemptAutoPaste = false
     /// A per-session language, set by a shortcut or a `lang=` url, that replaces
     /// `AppSettings.dictionary.lookupLanguage` for OCR and for result filtering. It is never
@@ -40,7 +42,16 @@ final class ScreenshotLookupViewController: UIViewController {
 
     /// The active profile, unless a shortcut's language override wins for this session.
     private var lookupProfile: DictionaryProfile? {
-        languageOverride == nil ? DictionaryProfileStore.shared.active : nil
+        let store = DictionaryProfileStore.shared
+        // a shortcut's language still picks the dictionaries: the profile for that language, so a
+        // Simplified shortcut is not answered by the profile that happens to be active
+        if let languageOverride {
+            if store.active?.language == languageOverride {
+                return store.active
+            }
+            return store.profiles.first { $0.language == languageOverride }
+        }
+        return store.active
     }
 
     /// The language this session recognises text in and filters lookup results by.
@@ -237,9 +248,16 @@ final class ScreenshotLookupViewController: UIViewController {
     ///
     /// - Parameter language: the language the new request was made for, replacing the session's
     ///   previous one. `nil` means no override, so the global lookup setting applies again.
-    func applyNewRequest(image: UIImage?, language: DictionarySettings.LookupLanguage? = nil) {
+    func applyNewRequest(
+        image: UIImage?,
+        autoPaste: Bool? = nil,
+        language: DictionarySettings.LookupLanguage? = nil
+    ) {
         let previousLanguage = lookupLanguage
         languageOverride = language
+        if let autoPaste {
+            self.autoPaste = autoPaste
+        }
 
         guard let newImage = image ?? clipboardImage() else {
             // a request without an image still carries a language, so a Chinese shortcut pressed on
@@ -406,6 +424,10 @@ final class ScreenshotLookupViewController: UIViewController {
     @objc private func runAnalysis() {
         guard let image else { return }
 
+        // recorded so the settings sheet can tell "lookup was off and is on now" from "nothing
+        // changed", which otherwise leaves the screen showing the disabled state
+        analysisEnabled = AppSettings.dictionary.enable.get()
+
         // the reader's language gate does not apply here, but a lookup without dictionaries is useless
         guard AppSettings.dictionary.enable.get() else {
             showState(
@@ -507,7 +529,7 @@ final class ScreenshotLookupViewController: UIViewController {
     /// cannot be diagnosed from a screenshot of the popup, so the window, the anchor and the winner
     /// are printed where a screenshot can catch them.
     private func showTrace(_ trace: String) {
-        guard !trace.isEmpty else { return }
+        guard !trace.isEmpty, AppSettings.dictionary.debugTrace.get() else { return }
         traceLabel?.removeFromSuperview()
         let label = UILabel()
         label.text = "  \(trace)  "
@@ -594,7 +616,8 @@ final class ScreenshotLookupViewController: UIViewController {
         let profileChanged = profileStore.activeID != presentedProfileID
         presentedProfileID = profileStore.activeID
         let languageChanged = lookupLanguage.ocrLanguage != analysisLanguage
-        guard !isEnabled || languageChanged || profileChanged else { return }
+        let enabledChanged = isEnabled != analysisEnabled
+        guard !isEnabled || languageChanged || profileChanged || enabledChanged else { return }
         dictionaryCoordinator.dismissAllPopups()
         runAnalysis()
     }

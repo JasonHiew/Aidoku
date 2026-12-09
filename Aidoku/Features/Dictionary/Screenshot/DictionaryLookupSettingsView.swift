@@ -51,6 +51,11 @@ struct DictionaryLookupSettingsView: View {
                         title: NSLocalizedString("DICTIONARY_LOOKUP"),
                         value: .toggle(.init())
                     ))
+                    SettingView(setting: .init(
+                        key: AppSettings.dictionary.debugTrace.key,
+                        title: NSLocalizedString("SHOW_LOOKUP_TRACE"),
+                        value: .toggle(.init())
+                    ))
                 }
                 if dictionaryLookupEnabled.value {
                     Section(NSLocalizedString("DICTIONARY_POPUP")) {

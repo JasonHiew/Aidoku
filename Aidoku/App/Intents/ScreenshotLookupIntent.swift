@@ -46,6 +46,11 @@ enum ScreenshotLookupHandoff {
         return true
     }
 
+    /// Whether a request is waiting, without consuming it.
+    static var hasPending: Bool {
+        UserDefaults.standard.object(forKey: pendingTimestampKey) != nil
+    }
+
     /// Reads the pending screenshot and the language it was requested with, and clears the request,
     /// deleting the file it was read from.
     /// - Returns: `nil` when no request is pending, or when the file is gone.

@@ -22,7 +22,8 @@ struct DictionarySettings: Sendable {
             overlayTextScaleMultiplier,
             displayMode,
             popupWidth,
-            popupHeight
+            popupHeight,
+            debugTrace
         ]
     }
 
@@ -44,6 +45,10 @@ struct DictionarySettings: Sendable {
     let displayMode = SettingsKey<DisplayMode>("Dictionary.displayMode", default: .default)
     let popupWidth = SettingsKey<Double>("Dictionary.popupWidth", default: 320)
     let popupHeight = SettingsKey<Double>("Dictionary.popupHeight", default: 350)
+    /// Prints the lookup window, anchor and winning word on the screenshot screen for a few seconds.
+    /// Off by default: it exists so a tap that resolves to the wrong word can be reported with a
+    /// screenshot instead of a description.
+    let debugTrace = SettingsKey<Bool>("Dictionary.debugTrace", default: false)
 
     func isReaderDoubleTapDisabled(language: String?) -> Bool {
         UserDefaults.standard.bool(forKey: "Reader.disableDoubleTap")

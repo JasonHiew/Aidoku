@@ -195,11 +195,17 @@ class LookupEngine {
         language: DictionarySettings.LookupLanguage?,
         titles: Set<String>?
     ) -> [LookupResult] {
+        // the reader passes neither, and keeps the engine's own ranking and order
         guard let keys = allowedKeys(language: language, titles: titles) else {
-            return Self.regroupByDictionary(results)
+            return results
         }
         let filtered = results.filter { matches($0, keys: keys) }
-        return Self.regroupByDictionary(filtered.isEmpty ? results : filtered)
+        // an empty key set is a profile with every dictionary switched off and on purpose answers
+        // with nothing; a non-empty set that matches nothing is a stale profile and keeps the popup
+        if filtered.isEmpty, !keys.isEmpty {
+            return Self.regroupByDictionary(results)
+        }
+        return Self.regroupByDictionary(filtered)
     }
 
     /// The dictionary keys a lookup may answer from, or `nil` for no filter.
@@ -211,7 +217,9 @@ class LookupEngine {
         language: DictionarySettings.LookupLanguage?,
         titles: Set<String>?
     ) -> Set<String>? {
-        if let titles, !titles.isEmpty {
+        if let titles {
+            // empty is a choice, not a missing seed: the profile answers with nothing
+            guard !titles.isEmpty else { return [] }
             let installed = Set(
                 DictionaryManager.shared.termDictionaries.map { Self.dictionaryKey($0.index.title) }
             )

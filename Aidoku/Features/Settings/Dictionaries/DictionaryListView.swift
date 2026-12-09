@@ -457,7 +457,13 @@ struct DictionaryListView: View {
                         download(entry)
                     }
                     .buttonStyle(.borderless)
-                    .disabled(dictionaryManager.isImporting || dictionaryManager.isUpdating)
+                    // one at a time: a second import would have its zip deleted by the first
+                    // one's cleanup, which reads as a failed download
+                    .disabled(
+                        dictionaryManager.isImporting
+                            || dictionaryManager.isUpdating
+                            || !catalogDownloads.isEmpty
+                    )
                 }
             }
             if let failure = catalogFailures[entry.id] {
@@ -488,6 +494,12 @@ struct DictionaryListView: View {
                 catalogTempFiles[entry.id] = zipURL
                 catalogDownloads[entry.id] = .importing
                 await dictionaryManager.importDictionary(from: [zipURL], language: entry.language)
+                // a dictionary the user just asked for joins the profiles of its language, or the
+                // download looks like it did nothing on the lookup screen
+                DictionaryProfileStore.shared.adopt(
+                    downloadURL: entry.url.absoluteString,
+                    language: entry.language
+                )
                 // a very fast failure can drop `isImporting` before the view sees it rise, which would
                 // leave the spinner up forever; the change below is the normal path
                 if !dictionaryManager.isImporting {
@@ -583,25 +595,27 @@ private struct DictionaryInfoView: View {
                         value: dictionarySize.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "..."
                     )
                 }
-                Section {
-                    Picker(NSLocalizedString("LANGUAGE"), selection: $language) {
-                        Text(NSLocalizedString("DICTIONARY_LANGUAGE_UNSPECIFIED"))
-                            .tag(DictionarySettings.LookupLanguage?.none)
-                        ForEach(DictionarySettings.LookupLanguage.allCases, id: \.self) { language in
-                            Text(language.title)
-                                .tag(DictionarySettings.LookupLanguage?.some(language))
+                if dictionary.type == .term {
+                    Section {
+                        Picker(NSLocalizedString("LANGUAGE"), selection: $language) {
+                            Text(NSLocalizedString("DICTIONARY_LANGUAGE_UNSPECIFIED"))
+                                .tag(DictionarySettings.LookupLanguage?.none)
+                            ForEach(DictionarySettings.LookupLanguage.allCases, id: \.self) { language in
+                                Text(language.title)
+                                    .tag(DictionarySettings.LookupLanguage?.some(language))
+                            }
                         }
+                        // the tag is written straight through to config.json; the lookup query keeps
+                        // every enabled dictionary, so there is nothing to rebuild here
+                        .onChange(of: language) { _, newValue in
+                            DictionaryManager.shared.setDictionaryLanguage(
+                                id: dictionary.info.id,
+                                language: newValue
+                            )
+                        }
+                    } footer: {
+                        Text(NSLocalizedString("DICTIONARY_LANGUAGE_NOTE"))
                     }
-                    // the tag is written straight through to config.json; the lookup query keeps
-                    // every enabled dictionary, so there is nothing to rebuild here
-                    .onChange(of: language) { _, newValue in
-                        DictionaryManager.shared.setDictionaryLanguage(
-                            id: dictionary.info.id,
-                            language: newValue
-                        )
-                    }
-                } footer: {
-                    Text(NSLocalizedString("DICTIONARY_LANGUAGE_NOTE"))
                 }
                 Section {
                     Button(NSLocalizedString("REMOVE_DICTIONARY"), role: .destructive) {

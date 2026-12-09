@@ -125,8 +125,10 @@ final class ReaderDictionaryCoordinator {
         }
         Self.lastLookupTrace = "win=\(text) anchor=\(anchorOffset) → "
             + "\(String(entries[0].matched)) [\(String(entries[0].term.expression))]" 
-        let sentence = contextText.flatMap { Self.sentence(containing: text, in: $0) } ?? text
+        // the sentence is found around the matched word, not around the lookup window: the window can
+        // carry the previous sentence's full stop, which would cut the sentence at the wrong place
         let clozeText = String(entries[0].matched)
+        let sentence = contextText.flatMap { Self.sentence(containing: clozeText, in: $0) } ?? clozeText
         let clozeOffset = sentence.range(of: clozeText).map { NSRange($0, in: sentence).location }
 
         if !appendPopup {

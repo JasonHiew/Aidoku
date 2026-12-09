@@ -109,8 +109,33 @@ final class DictionaryProfileStore {
     func setActive(id: UUID) {
         guard let profile = profile(id: id) else { return }
         activeID = profile.id
-        Self.writeActiveID(profile.id)
         AppSettings.dictionary.lookupLanguage.set(profile.language)
+    }
+
+    /// Adds a dictionary the user just installed to the profiles of its own language, so a catalogue
+    /// download answers straight away instead of looking like it did nothing.
+    func adopt(downloadURL: String, language: DictionarySettings.LookupLanguage?) {
+        guard
+            let installed = DictionaryManager.shared.termDictionaries.first(
+                where: { $0.index.downloadUrl == downloadURL }
+            )
+        else {
+            return
+        }
+        let title = installed.index.title
+        var updated = profiles
+        var changed = false
+        guard let language else { return }
+        for index in updated.indices where updated[index].language.family == language.family {
+            guard !updated[index].titles.contains(title) else { continue }
+            updated[index].titles.append(title)
+            updated[index].titles.sort()
+            updated[index].titlesSeeded = true
+            changed = true
+        }
+        guard changed else { return }
+        profiles = updated
+        saveProfiles()
     }
 
     /// Gives profiles that were created before any dictionary was installed the family titles that
@@ -129,23 +154,6 @@ final class DictionaryProfileStore {
         guard changed else { return }
         profiles = updated
         saveProfiles()
-    }
-
-    /// Re-reads the stored profiles, seeding when the store has been emptied from outside the app.
-    func reload() {
-        let stored = Self.readProfiles()
-        guard !stored.isEmpty else {
-            let seeded = Self.seedProfiles()
-            profiles = seeded
-            let language = AppSettings.dictionary.lookupLanguage.get()
-            activeID = (seeded.first { $0.language == language } ?? seeded[0]).id
-            Self.writeProfiles(seeded)
-            Self.writeActiveID(activeID)
-            return
-        }
-        profiles = stored
-        activeID = Self.resolvedActiveID(for: stored)
-        Self.writeActiveID(activeID)
     }
 
     private func saveProfiles() {

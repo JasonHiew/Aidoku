@@ -224,7 +224,9 @@ extension SettingsView {
 
             case "Dictionary.lookupFromImage":
                 if #available(iOS 18.0, *) {
-                    path.present(ScreenshotLookupViewController.makePresentable(image: nil))
+                    // the settings row opens an empty screen: it must not read the clipboard and
+                    // present a paste prompt just because the user tapped a settings row
+                    path.present(ScreenshotLookupViewController.makePresentable(image: nil, autoPaste: false))
                 }
 
             case "Advanced.clearTrackedManga":

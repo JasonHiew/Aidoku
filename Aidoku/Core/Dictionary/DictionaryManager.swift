@@ -114,8 +114,14 @@ class DictionaryManager {
                     ?? catalogueLanguage
                 // the Cantonese dictionary used to be tagged Traditional, which put Jyutping readings
                 // in front of Mandarin lookups; correct that tag once, on load
-                if catalogueLanguage == .cantonese, language == .traditionalChinese {
+                let cantoneseMigration = "Dictionary.cantoneseTagMigration"
+                if
+                    catalogueLanguage == .cantonese,
+                    language == .traditionalChinese,
+                    !UserDefaults.standard.bool(forKey: cantoneseMigration)
+                {
                     language = .cantonese
+                    UserDefaults.standard.set(true, forKey: cantoneseMigration)
                 }
                 dictInfo.language = language
                 result.append(dictInfo)

@@ -639,6 +639,7 @@
 "NO_PROFILE_DICTIONARIES" = "No dictionaries selected";
 "IMPORT_DICTIONARY" = "Import Dictionary";
 "PROFILE_NEW_FOOTER" = "Starts with every dictionary already tagged for this language. Switch individual ones off in the editor.";
+"SHOW_LOOKUP_TRACE" = "Show Lookup Trace";
 "PROFILE_LANGUAGE_FOOTER" = "The language sets the OCR language and the hand-off button: Pleco for Chinese, Shirabe Jisho for Japanese.";
 "DICTIONARY_LANGUAGE_UNSPECIFIED" = "Unspecified";
 "DICTIONARY_LANGUAGE_NOTE" = "Lookup results are filtered to the dictionaries tagged with the language being looked up. A dictionary with no tag counts as Japanese.";

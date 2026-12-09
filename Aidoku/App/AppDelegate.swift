@@ -915,7 +915,7 @@ extension AppDelegate {
 
         // one screen, every request: a second lookup replaces what is on screen instead of stacking
         if let existing = presentedScreenshotLookup {
-            existing.applyNewRequest(image: image, language: language)
+            existing.applyNewRequest(image: image, autoPaste: autoPaste, language: language)
             return
         }
 
@@ -954,6 +954,9 @@ extension AppDelegate {
             return
         }
 
+        // the request is only consumed once there is something to present it with, or a cold launch
+        // that is still building its window would delete the screenshot it was handed
+        guard ScreenshotLookupHandoff.hasPending, topViewController != nil else { return }
         guard let request = ScreenshotLookupHandoff.take() else { return }
         presentScreenshotLookup(image: request.image, language: request.language)
     }
