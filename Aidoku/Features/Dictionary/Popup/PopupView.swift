@@ -190,6 +190,7 @@ struct PopupView: View {
         page: Int,
         shirabeLookupTerm: String? = nil,
         language: DictionarySettings.LookupLanguage? = nil,
+        allowedDictionaryKeys: Set<String>? = nil,
 //        coverURL: URL?,
 //        documentTitle: String?,
         clearSelection: Bool,
@@ -213,6 +214,7 @@ struct PopupView: View {
         self.page = page
         self.shirabeLookupTerm = shirabeLookupTerm
         self.language = language
+        self.allowedDictionaryKeys = allowedDictionaryKeys
 //        self.coverURL = coverURL
 //        self.documentTitle = documentTitle
         self.clearSelection = clearSelection
