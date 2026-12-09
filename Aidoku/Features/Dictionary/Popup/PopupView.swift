@@ -224,7 +224,11 @@ struct PopupView: View {
 //        self.sasayakiPlayer = sasayakiPlayer
         self.wasPaused = wasPaused
 
-        let cache = Self.buildContent(lookupResults: lookupResults, userConfig: userConfig)
+        let cache = Self.buildContent(
+            lookupResults: lookupResults,
+            userConfig: userConfig,
+            allowedDictionaryKeys: allowedDictionaryKeys
+        )
         _content = State(initialValue: cache.content)
         _lookupEntries = State(initialValue: cache.lookupEntries)
     }
@@ -598,7 +602,11 @@ struct PopupView: View {
         return entries
     }
 
-    static func buildContent(lookupResults: [LookupResult], userConfig: UserConfig) -> (content: String, lookupEntries: [[String: Any]]) {
+    static func buildContent(
+        lookupResults: [LookupResult],
+        userConfig: UserConfig,
+        allowedDictionaryKeys: Set<String>? = nil
+    ) -> (content: String, lookupEntries: [[String: Any]]) {
         let entries = buildLookupEntries(
             lookupResults: lookupResults,
             allowedKeys: allowedDictionaryKeys

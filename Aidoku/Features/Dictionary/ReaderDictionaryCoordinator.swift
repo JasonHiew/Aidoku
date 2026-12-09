@@ -170,7 +170,6 @@ final class ReaderDictionaryCoordinator {
             userConfig: userConfig,
             selectionData: .init(text: clozeText, sentence: sentence, rect: anchorRect, clozeOffset: clozeOffset),
             lookupResults: entries,
-            allowedDictionaryKeys: LookupEngine.shared.allowedKeys(language: language, titles: titles),
             dictionaryStyles: dictionaryStyles,
             availableFrame: availableFrame,
             isVertical: isVertical,
@@ -183,6 +182,7 @@ final class ReaderDictionaryCoordinator {
             page: page,
             shirabeLookupTerm: text,
             language: language,
+            allowedDictionaryKeys: LookupEngine.shared.allowedKeys(language: language, titles: titles),
             clearSelection: false,
             onTextSelected: { [weak self] selection in
                 guard let self else { return nil }
