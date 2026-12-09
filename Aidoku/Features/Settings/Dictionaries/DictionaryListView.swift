@@ -50,9 +50,11 @@ struct DictionaryListView: View {
         List {
             Section {
                 ForEach(profileStore.profiles) { profile in
-                    // the row switches profile, because that is the frequent action; the chevron
-                    // opens the editor, so switching never costs a push
-                    HStack(spacing: 0) {
+                    let isActive = profile.id == profileStore.activeID
+                    // the Wi-Fi settings pattern: the row is the switch, the info button is the
+                    // editor. No NavigationLink sits in the row, so the list draws no disclosure
+                    // chevron and there is no second chevron in the middle of it.
+                    HStack(spacing: 12) {
                         Button {
                             profileStore.setActive(id: profile.id)
                         } label: {
@@ -65,25 +67,24 @@ struct DictionaryListView: View {
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                if profile.id == profileStore.activeID {
+                                if isActive {
                                     Image(systemName: "checkmark")
                                         .foregroundStyle(.tint)
+                                        .fontWeight(.semibold)
                                 }
                             }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(isActive ? .isSelected : [])
 
-                        NavigationLink {
-                            DictionaryProfileEditorView(profileID: profile.id)
+                        Button {
+                            pendingProfileID = profile.id
                         } label: {
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.tertiary)
-                                .padding(.leading, 12)
-                                .contentShape(Rectangle())
+                            Image(systemName: "info.circle")
+                                .imageScale(.large)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
                         .accessibilityLabel(NSLocalizedString("EDIT"))
                     }
                     .swipeActions(edge: .trailing) {
@@ -99,6 +100,8 @@ struct DictionaryListView: View {
                 }
             } header: {
                 Text(NSLocalizedString("PROFILES"))
+            } footer: {
+                Text(NSLocalizedString("PROFILES_FOOTER"))
             }
 
             if !dismissedInfo.value {

@@ -34,22 +34,19 @@ struct DictionaryProfileEditorView: View {
                             .tag(language)
                     }
                 }
-                Button {
-                    profileStore.setActive(id: profileID)
-                } label: {
-                    HStack {
-                        Text(NSLocalizedString("PROFILE"))
-                            .foregroundStyle(.primary)
-                        Spacer()
-                        if profileStore.activeID == profileID {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(.tint)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
             } footer: {
                 Text(NSLocalizedString("PROFILE_LANGUAGE_FOOTER"))
+            }
+
+            Section {
+                if profileStore.activeID == profileID {
+                    Label(NSLocalizedString("PROFILE_IN_USE"), systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Button(NSLocalizedString("USE_THIS_PROFILE")) {
+                        profileStore.setActive(id: profileID)
+                    }
+                }
             }
 
             Section {
