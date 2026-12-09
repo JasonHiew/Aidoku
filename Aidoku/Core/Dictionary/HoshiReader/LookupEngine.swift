@@ -70,8 +70,9 @@ class LookupEngine {
     /// - Parameter language: when non-nil and `titles` is nil, only the results that have a
     ///   glossary from a dictionary tagged with that language survive, and a result with no
     ///   glossaries at all is dropped.
-    /// - Parameter titles: the dictionary titles a profile allows. When non-nil, only results with
-    ///   a glossary from one of those titles survive; an empty set therefore answers with nothing.
+    /// - Parameter titles: the dictionary titles a profile allows. When non-nil and non-empty, only
+    ///   results with a glossary from one of those titles survive; an empty set falls through to the
+    ///   language filter, so a profile with nothing switched on cannot kill the screen.
     ///   This is what makes a profile eager about its own dictionaries instead of its language
     ///   family. The query itself is never rebuilt per lookup, because that re-reads every term
     ///   bank. `nil` keeps the language-family or unfiltered behaviour.
@@ -172,7 +173,10 @@ class LookupEngine {
     ) -> [LookupResult] {
         var results = results
 
-        if let titles {
+        // an empty selection falls back to the language family rather than answering with nothing:
+        // a profile seeded before any dictionary was installed would otherwise leave the lookup
+        // screen dead, which reads as a bug rather than as an empty selection
+        if let titles, !titles.isEmpty {
             let keys = Set(titles.map(Self.dictionaryKey))
             results = results.filter { result in
                 for glossary in result.term.glossaries
