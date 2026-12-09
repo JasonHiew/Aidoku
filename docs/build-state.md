@@ -130,5 +130,5 @@ dictionaries answering once their tags are set.
 - Mining a card from the lookup screen still writes an empty source/manga/chapter identity.
 - Vision remains the OCR engine; a Core ML manga pack (measured CER 1.1% vs 18.7% for Vision on manga
   pages) is the next quality step and is not in any build yet.
-- The lookup language decides the profile, so a screenshot taken of Japanese text while the Chinese
-  profile is active will recognise Chinese instead.
+- The profile decides the lookup language, so a screenshot of Japanese text taken while a Chinese
+  profile is active is recognised as Chinese. Switch profile, or use a shortcut with `lang=ja`.

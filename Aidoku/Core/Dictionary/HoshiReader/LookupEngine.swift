@@ -98,8 +98,8 @@ class LookupEngine {
     /// hoshidicts resolves the longest **prefix** of the string it is given and never looks past the
     /// end of it, so a string starting at the tapped character cannot match 经济 when the tap was on
     /// 济. The engine is therefore called once per start position within `lookback` characters before
-    /// the tap, and a match only counts when its length reaches past that character. The longest
-    /// covering match leads, which is the enclosing word.
+    /// the tap, and a match only counts when its length reaches past that character. The match that
+    /// ends furthest past the tap leads, which is the word the tap was inside.
     ///
     /// - Parameters:
     ///   - window: the recognised text around the tap, at least `anchor + 1` characters.

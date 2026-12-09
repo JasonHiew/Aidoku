@@ -35,9 +35,9 @@ final class ScreenshotLookupViewController: UIViewController {
     /// Read the clipboard as soon as the screen appears, unless the caller opted out (`paste=0`).
     private var autoPaste: Bool
     private var didAttemptAutoPaste = false
-    /// A per-session language, set by a shortcut or a `lang=` url, that replaces
-    /// `AppSettings.dictionary.lookupLanguage` for OCR and for result filtering. It is never
-    /// written back to the setting.
+    /// A per-session language, set by a shortcut or a `lang=` url, that replaces the active
+    /// profile's language for OCR and for result filtering. It is never written back to the setting,
+    /// and it still picks the dictionaries: the profile for that language.
     private var languageOverride: DictionarySettings.LookupLanguage?
 
     /// The active profile, unless a shortcut's language override wins for this session.

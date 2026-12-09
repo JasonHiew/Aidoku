@@ -82,8 +82,9 @@ extension TextRecognizer {
 
         // A word the tap landed inside cannot be found by a lookup that starts at the tapped
         // character: hoshidicts resolves the longest prefix of what it is handed and nothing before
-        // it. Widening the window backwards within the same cluster, and recording where the tap sits
-        // in it, lets the lookup match that word and reject the matches that end before the tap.
+        // it. The window is widened backwards by at most `lookback` characters, first inside the
+        // tapped observation and then from the ones before it in the cluster, and the tap's position
+        // in it lets the lookup match that word and reject the matches that end before the tap.
         let lookback = 4
         // characters and rects are carried together: the highlight has to cover a word that starts
         // before the tap, so every prefix character needs its own rect

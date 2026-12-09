@@ -642,7 +642,7 @@
 "SHOW_LOOKUP_TRACE" = "Show Lookup Trace";
 "PROFILE_LANGUAGE_FOOTER" = "The language sets the OCR language and the hand-off button: Pleco for Chinese, Shirabe Jisho for Japanese.";
 "DICTIONARY_LANGUAGE_UNSPECIFIED" = "Unspecified";
-"DICTIONARY_LANGUAGE_NOTE" = "Lookup results are filtered to the dictionaries tagged with the language being looked up. A dictionary with no tag counts as Japanese.";
+"DICTIONARY_LANGUAGE_NOTE" = "The language decides which profile a dictionary starts in. A profile answers only from the dictionaries switched on in it.";
 "CHINESE_DICTIONARIES" = "Chinese Dictionaries";
 "CHINESE_DICTIONARIES_NOTE" = "Downloaded from each dictionary project's GitHub releases. Chinese text needs one of these installed.";
 "CATALOG_CC_CEDICT_SUBTITLE" = "Chinese to English, pinyin";
@@ -662,7 +662,7 @@
 "SCREENSHOT_LOOKUP_DISABLED_TEXT" = "Enable Dictionary Lookup in Settings to look up text from images.";
 "SCREENSHOT_LOOKUP_NO_CLIPBOARD_IMAGE" = "There is no image on the clipboard.";
 "TERM_DICTIONARIES" = "Term Dictionaries";
-"TERM_DICTIONARIES_ORDER_NOTE" = "The popup follows this order, group by group. A language profile keeps it and only drops the other languages.";
+"TERM_DICTIONARIES_ORDER_NOTE" = "Results follow this order. A profile decides which dictionaries answer, and this list decides which of them comes first.";
 "FREQUENCY_DICTIONARIES" = "Frequency Dictionaries";
 "PITCH_DICTIONARIES" = "Pitch Dictionaries";
 "KANJI_DICTIONARIES" = "Kanji Dictionaries";

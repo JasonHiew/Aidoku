@@ -317,7 +317,7 @@ struct DictionaryListView: View {
 
     private func showAddProfilePrompt() {
         addProfileName = ""
-        addProfileLanguage = profileStore.active?.language ?? AppSettings.dictionary.lookupLanguage.get()
+        addProfileLanguage = profileStore.active?.language ?? .japanese
         showingAddProfile = true
     }
 
