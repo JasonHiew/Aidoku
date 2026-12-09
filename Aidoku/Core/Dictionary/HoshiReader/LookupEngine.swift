@@ -67,10 +67,14 @@ class LookupEngine {
 
     /// Looks `str` up in the one query that holds every enabled dictionary.
     ///
-    /// - Parameter language: when non-nil, only the results that have a glossary from a dictionary
-    ///   tagged with that language survive, and a result with no glossaries at all is dropped. The
-    ///   query itself is never rebuilt per lookup, because that re-reads every term bank. `nil` keeps
-    ///   the unfiltered behaviour.
+    /// - Parameter language: when non-nil and `titles` is nil, only the results that have a
+    ///   glossary from a dictionary tagged with that language survive, and a result with no
+    ///   glossaries at all is dropped.
+    /// - Parameter titles: the dictionary titles a profile allows. When non-nil, only results with
+    ///   a glossary from one of those titles survive; an empty set therefore answers with nothing.
+    ///   This is what makes a profile eager about its own dictionaries instead of its language
+    ///   family. The query itself is never rebuilt per lookup, because that re-reads every term
+    ///   bank. `nil` keeps the language-family or unfiltered behaviour.
     ///
     /// Either way the survivors are re-grouped to follow the dictionary list; see
     /// `regroupByDictionary(_:)`.
@@ -78,9 +82,14 @@ class LookupEngine {
         _ str: String,
         maxResults: Int = 16,
         scanLength: Int = 16,
-        language: DictionarySettings.LookupLanguage? = nil
+        language: DictionarySettings.LookupLanguage? = nil,
+        titles: Set<String>? = nil
     ) -> [LookupResult] {
-        finish(rawLookup(str, maxResults: maxResults, scanLength: scanLength), language: language)
+        finish(
+            rawLookup(str, maxResults: maxResults, scanLength: scanLength),
+            language: language,
+            titles: titles
+        )
     }
 
     /// Looks a tapped character up so that a word it sits inside is found.
@@ -100,13 +109,20 @@ class LookupEngine {
         maxResults: Int = 16,
         scanLength: Int = 16,
         language: DictionarySettings.LookupLanguage? = nil,
+        titles: Set<String>? = nil,
         lookback: Int = 4
     ) -> [LookupResult] {
         let characters = Array(window)
         // anchor 0 means the tap was the first character of the window, which is the common case in
         // a screenshot: the word still starts there, so the same covering rule decides it
         guard anchor >= 0, anchor < characters.count else {
-            return lookup(window, maxResults: maxResults, scanLength: scanLength, language: language)
+            return lookup(
+                window,
+                maxResults: maxResults,
+                scanLength: scanLength,
+                language: language,
+                titles: titles
+            )
         }
 
         // (start, length) decides the order: a word that begins closest to the tap without passing
@@ -140,7 +156,7 @@ class LookupEngine {
             }
             return lhs.length > rhs.length
         }
-        return finish(ordered.prefix(maxResults).map(\.result), language: language)
+        return finish(ordered.prefix(maxResults).map(\.result), language: language, titles: titles)
     }
 
     private func rawLookup(_ str: String, maxResults: Int, scanLength: Int) -> [LookupResult] {
@@ -151,11 +167,21 @@ class LookupEngine {
     /// The language filter and the dictionary-order regrouping every lookup ends with.
     private func finish(
         _ results: [LookupResult],
-        language: DictionarySettings.LookupLanguage?
+        language: DictionarySettings.LookupLanguage?,
+        titles: Set<String>?
     ) -> [LookupResult] {
         var results = results
 
-        if let language {
+        if let titles {
+            let keys = Set(titles.map(Self.dictionaryKey))
+            results = results.filter { result in
+                for glossary in result.term.glossaries
+                where keys.contains(Self.dictionaryKey(String(glossary.dict_name))) {
+                    return true
+                }
+                return false
+            }
+        } else if let language {
             let titles = DictionaryManager.shared.termDictionaryTitles(for: language)
             let keys = Set(titles.map(Self.dictionaryKey))
             let filtered = results.filter { result in

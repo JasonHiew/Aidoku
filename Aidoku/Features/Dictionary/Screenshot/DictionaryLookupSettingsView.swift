@@ -15,12 +15,13 @@ import SwiftUI
 /// around.
 @available(iOS 18.0, *)
 struct DictionaryLookupSettingsView: View {
-    /// Called when the sheet goes away, so the host can re-run OCR if the lookup language changed.
-    /// The Done button calls it before dismissing; the host's presentation controller covers a
-    /// swipe-down dismissal.
+    /// Called when the sheet goes away, so the host can re-run OCR if the lookup language or the
+    /// active profile changed. The Done button calls it before dismissing; the host's presentation
+    /// controller covers a swipe-down dismissal.
     var onClose: (() -> Void)?
 
     @StateObject private var dictionaryLookupEnabled = UserDefaultsBool(key: AppSettings.dictionary.enable.key)
+    @State private var profileStore = DictionaryProfileStore.shared
 
     @Environment(\.dismiss) private var dismiss
 
@@ -28,19 +29,16 @@ struct DictionaryLookupSettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    SettingView(setting: .init(
-                        key: AppSettings.dictionary.lookupLanguage.key,
-                        title: NSLocalizedString("LOOKUP_LANGUAGE"),
-                        value: .picker(.init(
-                            values: DictionarySettings.LookupLanguage.allCases.map(\.rawValue),
-                            titles: DictionarySettings.LookupLanguage.allCases.map(\.title)
-                        ))
-                    ))
-                    SettingView(setting: .init(
-                        key: AppSettings.dictionary.enable.key,
-                        title: NSLocalizedString("DICTIONARY_LOOKUP"),
-                        value: .toggle(.init())
-                    ))
+                    // profile ids are the values, so the settings-picker row cannot carry this
+                    Picker(NSLocalizedString("PROFILE"), selection: Binding(
+                        get: { profileStore.activeID },
+                        set: { profileStore.setActive(id: $0) }
+                    )) {
+                        ForEach(profileStore.profiles) { profile in
+                            Text(profile.name)
+                                .tag(profile.id)
+                        }
+                    }
                     if dictionaryLookupEnabled.value {
                         NavigationLink {
                             DictionaryListView()
@@ -48,6 +46,11 @@ struct DictionaryLookupSettingsView: View {
                             Text(NSLocalizedString("DICTIONARIES"))
                         }
                     }
+                    SettingView(setting: .init(
+                        key: AppSettings.dictionary.enable.key,
+                        title: NSLocalizedString("DICTIONARY_LOOKUP"),
+                        value: .toggle(.init())
+                    ))
                 }
                 if dictionaryLookupEnabled.value {
                     Section(NSLocalizedString("DICTIONARY_POPUP")) {

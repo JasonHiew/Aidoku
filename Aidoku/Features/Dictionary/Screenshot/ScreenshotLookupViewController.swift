@@ -26,6 +26,10 @@ final class ScreenshotLookupViewController: UIViewController {
     /// The OCR language the current `recognizer` was built with, so a settings change can be told
     /// apart from a sheet that was opened and closed again.
     private var analysisLanguage: String?
+    /// The active profile when the settings sheet was presented. A different profile on close has
+    /// to re-run OCR even when both profiles share an OCR language, because the dictionaries that
+    /// answer have changed.
+    private var presentedProfileID: UUID?
     /// Read the clipboard as soon as the screen appears, unless the caller opted out (`paste=0`).
     private let autoPaste: Bool
     private var didAttemptAutoPaste = false
@@ -34,9 +38,14 @@ final class ScreenshotLookupViewController: UIViewController {
     /// written back to the setting.
     private var languageOverride: DictionarySettings.LookupLanguage?
 
+    /// The active profile, unless a shortcut's language override wins for this session.
+    private var lookupProfile: DictionaryProfile? {
+        languageOverride == nil ? DictionaryProfileStore.shared.active : nil
+    }
+
     /// The language this session recognises text in and filters lookup results by.
     private var lookupLanguage: DictionarySettings.LookupLanguage {
-        languageOverride ?? AppSettings.dictionary.lookupLanguage.get()
+        languageOverride ?? lookupProfile?.language ?? AppSettings.dictionary.lookupLanguage.get()
     }
 
     private lazy var dictionaryCoordinator = ReaderDictionaryCoordinator(owner: self)
@@ -473,9 +482,11 @@ final class ScreenshotLookupViewController: UIViewController {
         // a tap on the first character of a word has an anchor of zero and still needs the covering
         // rule, or 首页 tapped at 首 collapses to 首
         let usesWindow = lookupLanguage.family != .japanese
+        let profile = lookupProfile
         _ = dictionaryCoordinator.performLookup(
             text: usesWindow ? result.lookupWindow : result.text,
             language: lookupLanguage,
+            titles: profile.map { Set($0.titles) },
             anchorOffset: usesWindow ? result.windowAnchor : 0,
             usesWindow: usesWindow,
             contextText: result.fullText,
@@ -557,6 +568,7 @@ final class ScreenshotLookupViewController: UIViewController {
     /// comes along: the popup settings are here because they change the popup this screen opens, and
     /// the dictionary list is reachable from it.
     @objc private func showDictionarySettings() {
+        presentedProfileID = DictionaryProfileStore.shared.activeID
         let view = DictionaryLookupSettingsView(onClose: { [weak self] in
             self?.dictionarySettingsDidClose()
         })
@@ -569,14 +581,18 @@ final class ScreenshotLookupViewController: UIViewController {
         }
     }
 
-    /// Re-runs OCR when the lookup language was changed in the sheet, so the text on screen is
-    /// recognized in the language the dictionaries are now set up for, and when lookup was turned
-    /// off, so the screen stops offering taps that can no longer resolve. The second call after a
-    /// dismissal is a no-op because `analysisLanguage` has moved on.
+    /// Re-runs OCR when the lookup language or the active profile was changed in the sheet, so the
+    /// text on screen is recognized in the language and answered by the dictionaries the lookup is
+    /// now set up for, and when lookup was turned off, so the screen stops offering taps that can no
+    /// longer resolve. The second call after a dismissal is a no-op because `analysisLanguage` and
+    /// `presentedProfileID` have moved on.
     private func dictionarySettingsDidClose() {
         let isEnabled = AppSettings.dictionary.enable.get()
+        let profileStore = DictionaryProfileStore.shared
+        let profileChanged = profileStore.activeID != presentedProfileID
+        presentedProfileID = profileStore.activeID
         let languageChanged = lookupLanguage.ocrLanguage != analysisLanguage
-        guard !isEnabled || languageChanged else { return }
+        guard !isEnabled || languageChanged || profileChanged else { return }
         dictionaryCoordinator.dismissAllPopups()
         runAnalysis()
     }

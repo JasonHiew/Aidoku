@@ -81,7 +81,10 @@ final class ReaderDictionaryCoordinator {
     ///
     /// - Parameter language: when non-nil, only results carrying a glossary from a dictionary in
     ///   that language are shown, which is what keeps a Chinese profile from answering with JMdict.
-    ///   The reader passes nil and keeps every dictionary.
+    ///   The reader passes nil and keeps every dictionary. It also decides the popup's hand-off
+    ///   button.
+    /// - Parameter titles: a profile's exact dictionary titles. When non-nil it replaces the
+    ///   language-family filter, so only those dictionaries answer. The reader passes nil.
     /// - Parameter anchorOffset: how many characters of `text` sit before the tapped one.
     /// - Parameter usesWindow: `true` when `text` is a lookup window rather than the tapped slice.
     ///   That switches to `lookupCovering`, which tries every start within the window so a word the
@@ -97,6 +100,7 @@ final class ReaderDictionaryCoordinator {
     func performLookup(
         text: String,
         language: DictionarySettings.LookupLanguage? = nil,
+        titles: Set<String>? = nil,
         anchorOffset: Int = 0,
         usesWindow: Bool = false,
         contextText: String? = nil,
@@ -111,9 +115,10 @@ final class ReaderDictionaryCoordinator {
             ? LookupEngine.shared.lookupCovering(
                 text,
                 anchor: max(anchorOffset, 0),
-                language: language
+                language: language,
+                titles: titles
             )
-            : LookupEngine.shared.lookup(text, language: language)
+            : LookupEngine.shared.lookup(text, language: language, titles: titles)
         guard !entries.isEmpty else {
             Self.lastLookupTrace = "win=\(text) anchor=\(anchorOffset) → no results"
             return (false, 0)
@@ -184,6 +189,7 @@ final class ReaderDictionaryCoordinator {
                 let (openedPopup, count) = self.performLookup(
                     text: selection.text,
                     language: language,
+                    titles: titles,
                     contextText: selection.sentence,
                     anchorRect: selection.rect,
                     appendPopup: true,

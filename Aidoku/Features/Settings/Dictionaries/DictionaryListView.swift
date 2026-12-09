@@ -40,8 +40,67 @@ struct DictionaryListView: View {
 
     @StateObject private var dismissedInfo = UserDefaultsBool(key: AppSettings.flags.dismissedDictionaryInfo.key)
 
+    @State private var profileStore = DictionaryProfileStore.shared
+    @State private var showingAddProfile = false
+    @State private var addProfileName = ""
+    @State private var addProfileLanguage: DictionarySettings.LookupLanguage = .japanese
+    @State private var pendingProfileID: UUID?
+
     var body: some View {
         List {
+            Section {
+                ForEach(profileStore.profiles) { profile in
+                    // the row switches profile, because that is the frequent action; the chevron
+                    // opens the editor, so switching never costs a push
+                    HStack(spacing: 0) {
+                        Button {
+                            profileStore.setActive(id: profile.id)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(profile.name)
+                                        .foregroundStyle(.primary)
+                                    Text(profile.language.title)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if profile.id == profileStore.activeID {
+                                    Image(systemName: "checkmark")
+                                        .foregroundStyle(.tint)
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+
+                        NavigationLink {
+                            DictionaryProfileEditorView(profileID: profile.id)
+                        } label: {
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .padding(.leading, 12)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(NSLocalizedString("EDIT"))
+                    }
+                    .swipeActions(edge: .trailing) {
+                        // the store refuses the last profile, so do not offer the action for it
+                        if profileStore.profiles.count > 1 {
+                            Button(role: .destructive) {
+                                profileStore.delete(id: profile.id)
+                            } label: {
+                                Label(NSLocalizedString("DELETE_PROFILE"), systemImage: "trash")
+                            }
+                        }
+                    }
+                }
+            } header: {
+                Text(NSLocalizedString("PROFILES"))
+            }
+
             if !dismissedInfo.value {
                 aboutSection
             }
@@ -132,12 +191,21 @@ struct DictionaryListView: View {
         .navigationTitle(NSLocalizedString("DICTIONARIES"))
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
-                Button {
-                    importing = true
+                Menu {
+                    Button {
+                        showAddProfilePrompt()
+                    } label: {
+                        Label(NSLocalizedString("ADD_PROFILE"), systemImage: "person.crop.circle.badge.plus")
+                    }
+                    Button {
+                        importing = true
+                    } label: {
+                        Label(NSLocalizedString("IMPORT_DICTIONARY"), systemImage: "square.and.arrow.down")
+                    }
+                    .disabled(dictionaryManager.isImporting || dictionaryManager.isUpdating)
                 } label: {
                     Image(systemName: "plus")
                 }
-                .disabled(dictionaryManager.isImporting || dictionaryManager.isUpdating)
                 // the rows above are reorderable; this is the only way to enter edit mode
                 EditButton()
             }
@@ -148,6 +216,16 @@ struct DictionaryListView: View {
                     .padding()
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
             }
+        }
+        .sheet(isPresented: $showingAddProfile) {
+            addProfileSheet
+        }
+        .navigationDestination(item: $pendingProfileID) { profileID in
+            DictionaryProfileEditorView(profileID: profileID)
+        }
+        .onAppear {
+            // a profile seeded before the first dictionary was installed lists no titles yet
+            profileStore.fillEmptyProfiles()
         }
         .sheet(isPresented: $importing) {
             DocumentPickerView(
@@ -177,9 +255,65 @@ struct DictionaryListView: View {
             // `importDictionary` returns while its detached import is still running, so the row state
             // and the temp zip are cleaned up when the manager reports the import finished
             if !isImporting {
+                // a profile seeded before the first dictionary was installed has no titles yet
+                profileStore.fillEmptyProfiles()
                 finishCatalogImports()
             }
         }
+    }
+
+    private var addProfileSheet: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(NSLocalizedString("PROFILE_NAME"), text: $addProfileName)
+                    Picker(NSLocalizedString("PROFILE_LANGUAGE"), selection: $addProfileLanguage) {
+                        ForEach(DictionarySettings.LookupLanguage.allCases, id: \.self) { language in
+                            Text(language.title)
+                                .tag(language)
+                        }
+                    }
+                } footer: {
+                    Text(NSLocalizedString("PROFILE_NEW_FOOTER"))
+                }
+            }
+            .navigationTitle(NSLocalizedString("ADD_PROFILE"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(NSLocalizedString("CANCEL")) {
+                        closeAddProfilePrompt()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(NSLocalizedString("ADD")) {
+                        createProfile()
+                    }
+                    .disabled(addProfileName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func showAddProfilePrompt() {
+        addProfileName = ""
+        addProfileLanguage = profileStore.active?.language ?? AppSettings.dictionary.lookupLanguage.get()
+        showingAddProfile = true
+    }
+
+    private func closeAddProfilePrompt() {
+        showingAddProfile = false
+        addProfileName = ""
+    }
+
+    private func createProfile() {
+        let name = addProfileName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        let profile = profileStore.add(name: name, language: addProfileLanguage)
+        showingAddProfile = false
+        addProfileName = ""
+        pendingProfileID = profile.id
     }
 
     var aboutSection: some View {
