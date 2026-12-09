@@ -2,13 +2,33 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v13)
+## Install this (v14 - final)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-237bede.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-a063140.ipa`
 
-15,032,300 bytes, sha256 `b71f8ea621222f7f17b7be518251e4a4e92287cdd4d4f696bdc4beeadfa9c1b9`, commit `237bede`,
-CI run 48216852221, success. Installs over v12 as an upgrade. Mac compile gate at the same commit:
+15,040,480 bytes, sha256 `cee302b42292640b3471b2bfd78d9aa5860b0d0161e0a0870b5be4d5e3497742`, commit `a063140`,
+CI run 48285218142, success. Mac compile gate at `8dcab94`, the last commit touching code:
 `** BUILD SUCCEEDED **`, zero errors.
+
+### v14 - the branch reviewed end to end
+
+Two independent reviews of the whole branch, 42 commits, produced 30 findings; the code fixes are in
+`41f47b6`, `ebf5c62`, `c34f39c` and `8dcab94`, and `a063140` is comments, strings and docs only.
+
+- Ranking prefers the word that ends furthest past the tap, so 日本人 beats 本人 for a tap on 本, and the
+  covering winner is pinned first after the dictionary regroup so the popup, cloze and highlight agree.
+- The profile filter runs before ranking, so a compound from an excluded dictionary cannot crowd out
+  the single-character fallback. A stale profile falls back to its language; an empty profile answers
+  with nothing, as the footer says.
+- The reader passes no language and no titles and keeps the engine's own order again.
+- The window slice is built from the OCR character list, the prefix is capped at the lookback, the
+  highlight is searched from the tap and drawn from converted window rects.
+- The recogniser is published only after analysis finishes; a cold launch no longer consumes the
+  screenshot before it has a window; a repeat request carries its own autoPaste; the settings row no
+  longer reads the clipboard.
+- The Cantonese retag is a one-time migration; only term dictionaries show a language picker; a
+  catalogue download joins the profiles of its language; one catalogue download at a time.
+- The lookup trace is behind "Show Lookup Trace" in the AA sheet, off by default.
 
 ### v13 - dictionary profiles
 
@@ -117,7 +137,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v13 | `237bede` | dictionary profiles with per-profile dictionaries | `aidoku-ocr-237bede.ipa` (only copy kept) |
+| v14 | `a063140` | branch-wide review fixes | `aidoku-ocr-a063140.ipa` (only copy kept) |
+| v13 | `237bede` | dictionary profiles with per-profile dictionaries | deleted 9 Dec |
 | v12 | `83b9191` | anchor-0 covering rule, highlight over the word, trace chip | deleted 9 Dec (space) |
 | v11 | `fc459f2` | Cantonese profile, CC-Canto retag | deleted 9 Dec (space) |
 | v10 | `a78983a` | Chinese covering lookup (tap inside a word) | deleted 9 Dec (space) |
