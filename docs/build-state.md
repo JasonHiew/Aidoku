@@ -2,12 +2,20 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v14 - final)
+## Install this (v15 - final)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-a063140.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-4f5360e.ipa`
 
-15,040,480 bytes, sha256 `cee302b42292640b3471b2bfd78d9aa5860b0d0161e0a0870b5be4d5e3497742`, commit `a063140`,
-CI run 48285218142, success. Mac compile gate at `8dcab94`, the last commit touching code:
+15,040,999 bytes, sha256 `bca32c0fb950dbb375a067ca5a570c1f9f25aaf8f3e0585b18b5ce18b5db8f5a`, commit `4f5360e`,
+CI run 48312919029, success. Mac compile gate at the same commit: `** BUILD SUCCEEDED **`.
+
+### v15 - profile rows without chevrons
+
+A NavigationLink in a list row makes the list draw its own disclosure chevron, so the row showed one
+in the middle (the custom one) and one at the edge (the system one). The row now follows the Wi-Fi
+settings pattern: tapping it makes the profile active, and a trailing info button opens the editor
+through the list's activation link. The editor replaces its checkmark-as-a-field row with an "In use"
+label or a "Use This Profile" button. Mac compile gate at `8dcab94`, the last commit touching code:
 `** BUILD SUCCEEDED **`, zero errors.
 
 ### v14 - the branch reviewed end to end
@@ -137,7 +145,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v14 | `a063140` | branch-wide review fixes | `aidoku-ocr-a063140.ipa` (only copy kept) |
+| v15 | `4f5360e` | Wi-Fi settings pattern for profile rows | `aidoku-ocr-4f5360e.ipa` (only copy kept) |
+| v14 | `a063140` | branch-wide review fixes | deleted 9 Dec |
 | v13 | `237bede` | dictionary profiles with per-profile dictionaries | deleted 9 Dec |
 | v12 | `83b9191` | anchor-0 covering rule, highlight over the word, trace chip | deleted 9 Dec (space) |
 | v11 | `fc459f2` | Cantonese profile, CC-Canto retag | deleted 9 Dec (space) |
