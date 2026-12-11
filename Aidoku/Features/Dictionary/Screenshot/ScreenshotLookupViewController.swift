@@ -62,49 +62,29 @@ final class ScreenshotLookupViewController: UIViewController {
         languageOverride ?? lookupProfile?.language ?? AppSettings.dictionary.lookupLanguage.get()
     }
 
-    /// Steps to the previous and next word. It lives in a fixed place at the bottom of the screen so
-    /// it does not move when the popup moves or changes size, which is what makes it usable for
-    /// Chinese, where words are short and tapping each one by hand is the slow part.
-    private lazy var wordStepper: UIVisualEffectView = {
-        let configuration = UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
-
-        let previous = UIButton(type: .system)
-        previous.setImage(
-            UIImage(systemName: "chevron.backward", withConfiguration: configuration),
-            for: .normal
-        )
-        previous.accessibilityLabel = NSLocalizedString("PREVIOUS_WORD")
-        previous.addTarget(self, action: #selector(stepToPreviousWord), for: .touchUpInside)
-
-        let next = UIButton(type: .system)
-        next.setImage(
-            UIImage(systemName: "chevron.forward", withConfiguration: configuration),
-            for: .normal
-        )
-        next.accessibilityLabel = NSLocalizedString("NEXT_WORD")
-        next.addTarget(self, action: #selector(stepToNextWord), for: .touchUpInside)
-
-        let stack = UIStackView(arrangedSubviews: [previous, next])
+    /// Steps to the previous and next word. Two Liquid Glass capsule buttons, the same material as
+    /// the close and settings chrome, in a fixed place at the bottom of the screen: the popup moves
+    /// and resizes, this does not.
+    private lazy var wordStepper: UIStackView = {
+        let stack = UIStackView(arrangedSubviews: [previousWordButton, nextWordButton])
         stack.axis = .horizontal
-        stack.spacing = 8
+        stack.spacing = 12
+        stack.isHidden = true
         stack.translatesAutoresizingMaskIntoConstraints = false
-
-        let container = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
-        container.layer.cornerRadius = 22
-        container.clipsToBounds = true
-        container.translatesAutoresizingMaskIntoConstraints = false
-        container.isHidden = true
-        container.contentView.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: container.contentView.leadingAnchor, constant: 16),
-            stack.trailingAnchor.constraint(equalTo: container.contentView.trailingAnchor, constant: -16),
-            stack.topAnchor.constraint(equalTo: container.contentView.topAnchor, constant: 8),
-            stack.bottomAnchor.constraint(equalTo: container.contentView.bottomAnchor, constant: -8),
-            previous.widthAnchor.constraint(equalToConstant: 22),
-            next.widthAnchor.constraint(equalToConstant: 22)
-        ])
-        return container
+        return stack
     }()
+
+    private lazy var previousWordButton: UIButton = makeChromeButton(
+        systemName: "chevron.backward",
+        label: NSLocalizedString("PREVIOUS_WORD"),
+        action: #selector(stepToPreviousWord)
+    )
+
+    private lazy var nextWordButton: UIButton = makeChromeButton(
+        systemName: "chevron.forward",
+        label: NSLocalizedString("NEXT_WORD"),
+        action: #selector(stepToNextWord)
+    )
 
     private lazy var dictionaryCoordinator = ReaderDictionaryCoordinator(owner: self)
 
@@ -399,7 +379,11 @@ final class ScreenshotLookupViewController: UIViewController {
                 equalTo: view.safeAreaLayoutGuide.bottomAnchor,
                 constant: -12
             ),
-            wordStepper.heightAnchor.constraint(equalToConstant: 44),
+            // 44 points is the smallest comfortable target; the glass capsule gives the visual size
+            previousWordButton.widthAnchor.constraint(equalToConstant: 44),
+            previousWordButton.heightAnchor.constraint(equalToConstant: 44),
+            nextWordButton.widthAnchor.constraint(equalToConstant: 44),
+            nextWordButton.heightAnchor.constraint(equalToConstant: 44),
 
             closeButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
             closeButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
@@ -431,6 +415,11 @@ final class ScreenshotLookupViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         centerContent()
+        // a popup arrives in a transparent full-screen container above everything and reads any tap
+        // as "outside"; this keeps the stepper above it so its own taps are not swallowed
+        if !wordStepper.isHidden {
+            view.bringSubviewToFront(wordStepper)
+        }
     }
 
     /// Keeps the page centred when the zoomed content is smaller than the screen.
@@ -480,14 +469,13 @@ final class ScreenshotLookupViewController: UIViewController {
 
     /// Enables each chevron only when there is a character to step onto.
     private func updateStepperButtons() {
-        guard let lastLookup, let stack = wordStepper.contentView.subviews.first as? UIStackView else {
-            return
-        }
-        stack.arrangedSubviews.first?.isUserInteractionEnabled = lastLookup.start > 0
-        stack.arrangedSubviews.first?.alpha = lastLookup.start > 0 ? 1 : 0.35
+        guard let lastLookup else { return }
+        let hasPrevious = lastLookup.start > 0
+        previousWordButton.isEnabled = hasPrevious
+        previousWordButton.alpha = hasPrevious ? 1 : 0.5
         let hasNext = lastLookup.start + lastLookup.length < lastLookup.result.windowRects.count
-        stack.arrangedSubviews.last?.isUserInteractionEnabled = hasNext
-        stack.arrangedSubviews.last?.alpha = hasNext ? 1 : 0.35
+        nextWordButton.isEnabled = hasNext
+        nextWordButton.alpha = hasNext ? 1 : 0.5
     }
 
     // MARK: - OCR
@@ -621,6 +609,9 @@ final class ScreenshotLookupViewController: UIViewController {
             lastLookup = (result, match.start, match.length)
             wordStepper.isHidden = false
             updateStepperButtons()
+            // the popup sits in a transparent full-screen container added on top of everything, and
+            // it treats a tap as "outside" and dismisses; raising the stepper keeps its taps its own
+            view.bringSubviewToFront(wordStepper)
         }
     }
 
