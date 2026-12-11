@@ -2,12 +2,21 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v18 - final)
+## Install this (v19 - final)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-6285218.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-38a0126.ipa`
 
-15,048,042 bytes, sha256 `d9a15a1f64b930804aaf7dc953283475e36f827eac786b152021ce63c448a253`, commit `6285218`,
-CI run 48696594603, success. Mac compile gate at the same commit: `** BUILD SUCCEEDED **`.
+15,048,125 bytes, sha256 `622f94440c8fb7901e58b0ebda2fb4651e1dbe0f5c40e4be80b975a06cbac81e`, commit `38a0126`,
+CI run 48698368432, success. Mac compile gate at the same commit: `** BUILD SUCCEEDED **`.
+
+### v19 - no guessed language
+
+An untagged dictionary counted as Japanese, which is how Tuttle, Oxford and Wenlin, three Chinese
+dictionaries imported without a tag, were shown as Japanese and seeded into the Japanese profile. A
+dictionary's language is now only its own tag or its catalogue entry. `termDictionaryTitles(for:)`
+skips untagged dictionaries instead of assuming, the profile editor shows Unspecified rather than
+inventing a language, and the profile footer says an untagged dictionary joins no profile until one
+is set.
 
 ### v18 - a Chinese dictionary cannot reach the Japanese profile
 
@@ -178,7 +187,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v18 | `6285218` | profile family repair, retag reconcile, frequency filter | `aidoku-ocr-6285218.ipa` (only copy kept) |
+| v19 | `38a0126` | no guessed language, Unspecified in the editor | `aidoku-ocr-38a0126.ipa` (only copy kept) |
+| v18 | `6285218` | profile family repair, retag reconcile, frequency filter | deleted 9 Dec |
 | v17 | `5426ca5` | stepper above the popup, glass capsules | deleted 9 Dec |
 | v16 | `77b5eb4` | tapped-copy highlight, word stepper | deleted 9 Dec |
 | v15 | `4f5360e` | Wi-Fi settings pattern for profile rows | deleted 9 Dec |
