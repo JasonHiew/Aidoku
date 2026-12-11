@@ -21,7 +21,6 @@ struct DictionaryLookupSettingsView: View {
     var onClose: (() -> Void)?
 
     @StateObject private var dictionaryLookupEnabled = UserDefaultsBool(key: AppSettings.dictionary.enable.key)
-    @State private var profileStore = DictionaryProfileStore.shared
 
     @Environment(\.dismiss) private var dismiss
 
@@ -29,16 +28,7 @@ struct DictionaryLookupSettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    // profile ids are the values, so the settings-picker row cannot carry this
-                    Picker(NSLocalizedString("PROFILE"), selection: Binding(
-                        get: { profileStore.activeID },
-                        set: { profileStore.setActive(id: $0) }
-                    )) {
-                        ForEach(profileStore.profiles) { profile in
-                            Text(profile.name)
-                                .tag(profile.id)
-                        }
-                    }
+                    DictionaryProfilePickerRow()
                     if dictionaryLookupEnabled.value {
                         NavigationLink {
                             DictionaryListView()

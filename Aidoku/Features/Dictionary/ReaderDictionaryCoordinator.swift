@@ -115,6 +115,12 @@ final class ReaderDictionaryCoordinator {
     ) -> (openedPopup: Bool, matchedChars: Int) {
         guard let owner else { return (false, 0) }
 
+        // One profile governs every lookup: the reader passes neither a language nor titles, and
+        // without this a Japanese page could still be answered by Chinese dictionaries
+        let profile = DictionaryProfileStore.shared.active
+        let language = language ?? profile?.language
+        let titles: Set<String>? = titles ?? profile.map { Set($0.titles) }
+
         let entries: [LookupResult] = usesWindow
             ? LookupEngine.shared.lookupCovering(
                 text,

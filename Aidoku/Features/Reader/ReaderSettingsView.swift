@@ -352,6 +352,7 @@ extension ReaderSettingsView {
                 onChange: { _ in updateLookupGestureLocks() }
             )
             if dictionaryLookupEnabled.value {
+                DictionaryProfilePickerRow()
                 NavigationLink(destination: DictionaryListView()) {
                     Text(NSLocalizedString("DICTIONARIES"))
                 }
