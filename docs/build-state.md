@@ -2,12 +2,24 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v15 - final)
+## Install this (v16 - final)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-4f5360e.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-77b5eb4.ipa`
 
-15,040,999 bytes, sha256 `bca32c0fb950dbb375a067ca5a570c1f9f25aaf8f3e0585b18b5ce18b5db8f5a`, commit `4f5360e`,
-CI run 48312919029, success. Mac compile gate at the same commit: `** BUILD SUCCEEDED **`.
+15,043,866 bytes, sha256 `3d0927052c50bb1fa97e5cbdecbc9d4380b34037d9ff8657055f5325a6ed5a15`, commit `77b5eb4`,
+CI run 48684774838, success. Mac compile gate at the same commit: `** BUILD SUCCEEDED **`, no warnings
+in the touched files.
+
+### v16 - the tapped copy, and word stepping
+
+The highlight searched from four characters before the tap whatever the match length was, so a
+one-character match landed on an identical earlier word (the second 等 resolved to the first). The
+search now starts at the earliest position a match containing the tap could begin, which for one
+character is the tap itself.
+
+A fixed stepper at the bottom centre of the lookup screen walks to the previous and next word using
+the last lookup's window rects, so a Chinese sentence can be read word by word. It is anchored to the
+screen, not the popup, and dims an arrow when there is nothing to step onto.
 
 ### v15 - profile rows without chevrons
 
@@ -145,7 +157,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v15 | `4f5360e` | Wi-Fi settings pattern for profile rows | `aidoku-ocr-4f5360e.ipa` (only copy kept) |
+| v16 | `77b5eb4` | tapped-copy highlight, word stepper | `aidoku-ocr-77b5eb4.ipa` (only copy kept) |
+| v15 | `4f5360e` | Wi-Fi settings pattern for profile rows | deleted 9 Dec |
 | v14 | `a063140` | branch-wide review fixes | deleted 9 Dec |
 | v13 | `237bede` | dictionary profiles with per-profile dictionaries | deleted 9 Dec |
 | v12 | `83b9191` | anchor-0 covering rule, highlight over the word, trace chip | deleted 9 Dec (space) |
