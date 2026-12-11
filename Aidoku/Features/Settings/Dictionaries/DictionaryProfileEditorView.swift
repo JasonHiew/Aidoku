@@ -91,8 +91,8 @@ struct DictionaryProfileEditorView: View {
         let family = language.family
         return dictionaryManager.termDictionaries.enumerated()
             .sorted { lhs, rhs in
-                let leftMatches = language(of: lhs.element).family == family
-                let rightMatches = language(of: rhs.element).family == family
+                let leftMatches = language(of: lhs.element)?.family == family
+                let rightMatches = language(of: rhs.element)?.family == family
                 if leftMatches != rightMatches {
                     return leftMatches
                 }
@@ -114,17 +114,21 @@ struct DictionaryProfileEditorView: View {
         )) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(dictionary.index.title)
-                Text(language(of: dictionary).title)
+                Text(languageTitle(of: dictionary))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
     }
 
-    private func language(of dictionary: DictionaryInfo) -> DictionarySettings.LookupLanguage {
-        dictionary.language
-            ?? DictionaryCatalog.language(forDownloadUrl: dictionary.index.downloadUrl)
-            ?? .japanese
+    /// The dictionary's own language, or nil when it has none. No Japanese default: showing one made
+    /// an untagged dictionary look tagged.
+    private func language(of dictionary: DictionaryInfo) -> DictionarySettings.LookupLanguage? {
+        DictionaryManager.shared.resolvedLanguage(for: dictionary)
+    }
+
+    private func languageTitle(of dictionary: DictionaryInfo) -> String {
+        language(of: dictionary)?.title ?? NSLocalizedString("DICTIONARY_LANGUAGE_UNSPECIFIED")
     }
 
     private func load() {

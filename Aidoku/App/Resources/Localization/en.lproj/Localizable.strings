@@ -633,7 +633,7 @@
 "PROFILE_NAME" = "Name";
 "PROFILE_LANGUAGE" = "Language";
 "PROFILE_DICTIONARIES" = "Dictionaries";
-"PROFILE_FOOTER" = "Only the dictionaries switched on here answer lookups made with this profile.";
+"PROFILE_FOOTER" = "Only the dictionaries switched on here answer lookups made with this profile. A dictionary with no language set joins no profile until you set one.";
 "ADD_PROFILE" = "Add Profile";
 "DELETE_PROFILE" = "Delete Profile";
 "NO_PROFILE_DICTIONARIES" = "No dictionaries selected";

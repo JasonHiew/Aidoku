@@ -147,9 +147,11 @@ class DictionaryManager {
     /// index still records a catalogue release, in which case that entry decides.
     /// The language a dictionary actually is, or nil when nothing says.
     ///
-    /// `termDictionaryTitles(for:)` treats an untagged dictionary as Japanese, because that is what
-    /// the lookup fallback has always done. Profiles must not: an untagged Chinese dictionary that
-    /// counts as Japanese is exactly how one got saved into the Japanese profile.
+    /// The language a dictionary actually is, or nil when nothing says.
+    ///
+    /// Nothing here guesses. An untagged dictionary used to count as Japanese, which put three
+    /// Chinese-English dictionaries into the Japanese profile and made the editor show "Japanese" as
+    /// if it were a setting. A dictionary with no tag belongs to no language family until one is set.
     func resolvedLanguage(for dictionary: DictionaryInfo) -> DictionarySettings.LookupLanguage? {
         dictionary.language ?? DictionaryCatalog.language(forDownloadUrl: dictionary.index.downloadUrl)
     }
@@ -157,9 +159,7 @@ class DictionaryManager {
     func termDictionaryTitles(for language: DictionarySettings.LookupLanguage) -> Set<String> {
         var titles: Set<String> = []
         for dictionary in termDictionaries {
-            let tag = dictionary.language
-                ?? DictionaryCatalog.language(forDownloadUrl: dictionary.index.downloadUrl)
-                ?? .japanese
+            guard let tag = resolvedLanguage(for: dictionary) else { continue }
             if tag.family == language.family {
                 titles.insert(dictionary.index.title)
             }
