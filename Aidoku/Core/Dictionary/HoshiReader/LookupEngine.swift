@@ -70,9 +70,9 @@ class LookupEngine {
     /// - Parameter language: when non-nil and `titles` is nil, only the results that have a
     ///   glossary from a dictionary tagged with that language survive, and a result with no
     ///   glossaries at all is dropped.
-    /// - Parameter titles: the dictionary titles a profile allows. When non-nil and non-empty, only
-    ///   results with a glossary from one of those titles survive; an empty set falls through to the
-    ///   language filter, so a profile with nothing switched on cannot kill the screen.
+    /// - Parameter titles: the dictionary titles a profile allows. When non-nil, only results with a
+    ///   glossary from one of those titles survive. An empty set is a profile with everything
+    ///   switched off and answers with nothing, on purpose.
     ///   This is what makes a profile eager about its own dictionaries instead of its language
     ///   family. The query itself is never rebuilt per lookup, because that re-reads every term
     ///   bank. `nil` keeps the language-family or unfiltered behaviour.

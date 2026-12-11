@@ -545,6 +545,10 @@ struct PopupView: View {
 
             var frequencies: [[String: Any]] = []
             for frequency in result.term.frequencies {
+                if let allowedKeys,
+                   !allowedKeys.contains(LookupEngine.dictionaryKey(String(frequency.dict_name))) {
+                    continue
+                }
                 var frequencyTags: [[String: Any]] = []
                 for frequencyTag in frequency.frequencies {
                     frequencyTags.append([
@@ -560,6 +564,10 @@ struct PopupView: View {
 
             var pitches: [[String: Any]] = []
             for pitchEntry in result.term.pitches {
+                if let allowedKeys,
+                   !allowedKeys.contains(LookupEngine.dictionaryKey(String(pitchEntry.dict_name))) {
+                    continue
+                }
                 var accents: [[String: Any]] = []
                 var seen: Set<String> = []
                 var transcriptions: [String] = []

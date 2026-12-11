@@ -145,6 +145,15 @@ class DictionaryManager {
     /// every Chinese dictionary answers both Chinese profiles, because a CC-CEDICT or 萌典 entry is
     /// usually reachable from either script. An untagged dictionary counts as Japanese, unless its
     /// index still records a catalogue release, in which case that entry decides.
+    /// The language a dictionary actually is, or nil when nothing says.
+    ///
+    /// `termDictionaryTitles(for:)` treats an untagged dictionary as Japanese, because that is what
+    /// the lookup fallback has always done. Profiles must not: an untagged Chinese dictionary that
+    /// counts as Japanese is exactly how one got saved into the Japanese profile.
+    func resolvedLanguage(for dictionary: DictionaryInfo) -> DictionarySettings.LookupLanguage? {
+        dictionary.language ?? DictionaryCatalog.language(forDownloadUrl: dictionary.index.downloadUrl)
+    }
+
     func termDictionaryTitles(for language: DictionarySettings.LookupLanguage) -> Set<String> {
         var titles: Set<String> = []
         for dictionary in termDictionaries {

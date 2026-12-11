@@ -246,7 +246,9 @@ struct DictionaryListView: View {
             .hidden()
         )
         .onAppear {
-            // a profile seeded before the first dictionary was installed lists no titles yet
+            // profiles seeded while an untagged dictionary counted as Japanese need one repair, then
+            // a profile seeded before the first dictionary was installed gets its titles
+            profileStore.repairSeededFamiliesIfNeeded()
             profileStore.fillEmptyProfiles()
         }
         .sheet(isPresented: $importing) {
@@ -613,6 +615,12 @@ private struct DictionaryInfoView: View {
                         .onChange(of: language) { _, newValue in
                             DictionaryManager.shared.setDictionaryLanguage(
                                 id: dictionary.info.id,
+                                language: newValue
+                            )
+                            // the profile lists are saved titles, so a retag has to move it: out of
+                            // the families it left and into the ones it joined
+                            DictionaryProfileStore.shared.reconcile(
+                                title: dictionary.info.index.title,
                                 language: newValue
                             )
                         }

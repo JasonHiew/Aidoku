@@ -500,6 +500,8 @@ final class ScreenshotLookupViewController: UIViewController {
             return
         }
 
+        DictionaryProfileStore.shared.repairSeededFamiliesIfNeeded()
+
         analysisTask?.cancel()
         recognizer = nil
         spinner.startAnimating()

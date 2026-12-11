@@ -65,11 +65,86 @@ final class DictionaryProfileStore {
         profiles.first { $0.id == id }
     }
 
+    /// Titles of the installed dictionaries that are really in `language`'s family.
+    ///
+    /// Unlike `DictionaryManager.termDictionaryTitles(for:)` this does not treat an untagged
+    /// dictionary as Japanese: that assumption is what put a Chinese dictionary in the Japanese
+    /// profile, and nothing later took it back out.
+    static func familyTitles(for language: DictionarySettings.LookupLanguage) -> [String] {
+        let manager = DictionaryManager.shared
+        return manager.termDictionaries
+            .filter { dictionary in
+                guard let resolved = manager.resolvedLanguage(for: dictionary) else { return false }
+                return resolved.family == language.family
+            }
+            .map { $0.index.title }
+            .sorted()
+    }
+
+    /// Moves a dictionary between profiles after its language is changed: out of the profiles whose
+    /// family no longer matches, and into the ones whose family does.
+    func reconcile(title: String, language: DictionarySettings.LookupLanguage?) {
+        var updated = profiles
+        var changed = false
+        for index in updated.indices {
+            let sameFamily = language.map { updated[index].language.family == $0.family } ?? false
+            let contains = updated[index].titles.contains(title)
+            if sameFamily, !contains {
+                updated[index].titles.append(title)
+                updated[index].titles.sort()
+                changed = true
+            } else if !sameFamily, contains {
+                updated[index].titles.removeAll { $0 == title }
+                changed = true
+            }
+        }
+        guard changed else { return }
+        profiles = updated
+        saveProfiles()
+    }
+
+    /// One-time repair for profiles seeded while an untagged dictionary counted as Japanese, or
+    /// retagged after the title had been saved. A title whose dictionary is gone, or is really in
+    /// another family, is dropped. Deliberate cross-family picks are lost once; the editor can add
+    /// them back.
+    func repairSeededFamiliesIfNeeded() {
+        let key = "Dictionary.profileFamilyRepair"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        let manager = DictionaryManager.shared
+        let dictionaries = manager.termDictionaries
+        // wait for the dictionaries to load: an empty list would look like "every title is gone"
+        guard !dictionaries.isEmpty else { return }
+        UserDefaults.standard.set(true, forKey: key)
+
+        var resolved: [String: DictionarySettings.LookupLanguage] = [:]
+        for dictionary in dictionaries {
+            guard let language = manager.resolvedLanguage(for: dictionary) else { continue }
+            resolved[LookupEngine.dictionaryKey(dictionary.index.title)] = language
+        }
+
+        var updated = profiles
+        var changed = false
+        for index in updated.indices {
+            let family = updated[index].language.family
+            let kept = updated[index].titles.filter { title in
+                guard let language = resolved[LookupEngine.dictionaryKey(title)] else { return false }
+                return language.family == family
+            }
+            if kept.count != updated[index].titles.count {
+                updated[index].titles = kept
+                changed = true
+            }
+        }
+        guard changed else { return }
+        profiles = updated
+        saveProfiles()
+    }
+
     /// Creates a profile with the dictionaries that currently answer for `language`, so it works
     /// before the editor has been opened.
     @discardableResult
     func add(name: String, language: DictionarySettings.LookupLanguage) -> DictionaryProfile {
-        let titles = DictionaryManager.shared.termDictionaryTitles(for: language).sorted()
+        let titles = Self.familyTitles(for: language)
         let profile = DictionaryProfile(
             id: UUID(),
             name: name,
@@ -145,7 +220,7 @@ final class DictionaryProfileStore {
         var updated = profiles
         var changed = false
         for index in updated.indices where updated[index].titlesSeeded != true {
-            let titles = DictionaryManager.shared.termDictionaryTitles(for: updated[index].language).sorted()
+            let titles = Self.familyTitles(for: updated[index].language)
             guard !titles.isEmpty else { continue }
             updated[index].titles = titles
             updated[index].titlesSeeded = true
@@ -178,7 +253,7 @@ final class DictionaryProfileStore {
             ("简体中文", DictionarySettings.LookupLanguage.simplifiedChinese),
             ("繁體中文", DictionarySettings.LookupLanguage.traditionalChinese)
         ].map { name, language in
-            let titles = DictionaryManager.shared.termDictionaryTitles(for: language).sorted()
+            let titles = Self.familyTitles(for: language)
             return DictionaryProfile(
                 id: UUID(),
                 name: name,
