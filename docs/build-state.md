@@ -2,12 +2,27 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v17 - final)
+## Install this (v18 - final)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-5426ca5.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-6285218.ipa`
 
-15,041,119 bytes, sha256 `1cf28c2eeba5fbb8f7ba0717a6e786755502c8f64fa367d351b711582d0d147f`, commit `5426ca5`,
-CI run 48687548747, success. Mac compile gate at the same commit: `** BUILD SUCCEEDED **`.
+15,048,042 bytes, sha256 `d9a15a1f64b930804aaf7dc953283475e36f827eac786b152021ce63c448a253`, commit `6285218`,
+CI run 48696594603, success. Mac compile gate at the same commit: `** BUILD SUCCEEDED **`.
+
+### v18 - a Chinese dictionary cannot reach the Japanese profile
+
+Profiles store titles, and they were seeded while an untagged dictionary counted as Japanese, so a
+Chinese dictionary was saved into the Japanese profile and a later tag never removed it. The filter
+used to be computed from tags on every lookup, which is why this read as a regression.
+
+- Profiles are seeded, filled and extended from `DictionaryManager.resolvedLanguage`, which never
+  assumes Japanese for an untagged dictionary.
+- `DictionaryProfileStore.reconcile(title:language:)` runs when a dictionary is retagged and moves the
+  title out of the families it left and into the ones it joined.
+- `repairSeededFamiliesIfNeeded()` runs once (flag `Dictionary.profileFamilyRepair`) and drops titles
+  whose dictionary is gone or is really in another family. Deliberate cross-family picks are lost once.
+- Frequency and pitch rows are filtered by the profile as well, since that is where a Chinese
+  dictionary's name could still show on a Japanese entry.
 
 ### v17 - the stepper the popup cannot swallow
 
@@ -163,7 +178,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v17 | `5426ca5` | stepper above the popup, glass capsules | `aidoku-ocr-5426ca5.ipa` (only copy kept) |
+| v18 | `6285218` | profile family repair, retag reconcile, frequency filter | `aidoku-ocr-6285218.ipa` (only copy kept) |
+| v17 | `5426ca5` | stepper above the popup, glass capsules | deleted 9 Dec |
 | v16 | `77b5eb4` | tapped-copy highlight, word stepper | deleted 9 Dec |
 | v15 | `4f5360e` | Wi-Fi settings pattern for profile rows | deleted 9 Dec |
 | v14 | `a063140` | branch-wide review fixes | deleted 9 Dec |
