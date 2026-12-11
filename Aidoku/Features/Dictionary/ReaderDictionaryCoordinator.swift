@@ -77,6 +77,10 @@ final class ReaderDictionaryCoordinator {
     /// the popup alone: the window, the anchor and the matched text decide it.
     private(set) static var lastLookupTrace = ""
 
+    /// Where the winning word sits inside the window that was looked up, for stepping to the word
+    /// before or after it. `nil` when the last lookup showed nothing.
+    private(set) var lastMatch: (start: Int, length: Int)?
+
     /// Opens a popup for `text` on the host's view.
     ///
     /// - Parameter language: when non-nil, only results carrying a glossary from a dictionary in
@@ -369,14 +373,14 @@ final class ReaderDictionaryCoordinator {
             return
         }
 
-        // search from just before the tap, not from the window's first character: a word that also
-        // appears earlier in the window would otherwise be highlighted at the earlier copy
-        let searchStart = text.index(
-            text.startIndex,
-            offsetBy: min(max(0, anchor - 4), text.count)
-        )
+        // the match has to contain the tap, so it starts somewhere in the `matched.count - 1`
+        // characters before it. Searching from any earlier can find an identical word that the tap
+        // was not on: a one-character word searched from `anchor - 4` highlights the earlier copy.
+        let lookback = min(max(matched.count - 1, 0), anchor)
+        let searchStart = text.index(text.startIndex, offsetBy: anchor - lookback)
         let start = text.range(of: matched, range: searchStart..<text.endIndex)
             .map { text.distance(from: text.startIndex, to: $0.lowerBound) } ?? anchor
+        lastMatch = (start, matched.count)
         guard start < charRects.count else { return }
         let end = min(start + matched.count, charRects.count)
         let rects = charRects[start..<end].map { $0.insetBy(dx: -2, dy: -2) }

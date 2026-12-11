@@ -28,6 +28,9 @@ final class ScreenshotLookupViewController: UIViewController {
     private var analysisLanguage: String?
     /// Whether the last analysis ran with dictionary lookup enabled.
     private var analysisEnabled = true
+    /// The last lookup's geometry and where its winning word sat in the window, so the stepper can
+    /// walk to the neighbouring words without a fresh hit test guess.
+    private var lastLookup: (result: TextRecognizer.Result, start: Int, length: Int)?
     /// The active profile when the settings sheet was presented. A different profile on close has
     /// to re-run OCR even when both profiles share an OCR language, because the dictionaries that
     /// answer have changed.
@@ -58,6 +61,50 @@ final class ScreenshotLookupViewController: UIViewController {
     private var lookupLanguage: DictionarySettings.LookupLanguage {
         languageOverride ?? lookupProfile?.language ?? AppSettings.dictionary.lookupLanguage.get()
     }
+
+    /// Steps to the previous and next word. It lives in a fixed place at the bottom of the screen so
+    /// it does not move when the popup moves or changes size, which is what makes it usable for
+    /// Chinese, where words are short and tapping each one by hand is the slow part.
+    private lazy var wordStepper: UIVisualEffectView = {
+        let configuration = UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
+
+        let previous = UIButton(type: .system)
+        previous.setImage(
+            UIImage(systemName: "chevron.backward", withConfiguration: configuration),
+            for: .normal
+        )
+        previous.accessibilityLabel = NSLocalizedString("PREVIOUS_WORD")
+        previous.addTarget(self, action: #selector(stepToPreviousWord), for: .touchUpInside)
+
+        let next = UIButton(type: .system)
+        next.setImage(
+            UIImage(systemName: "chevron.forward", withConfiguration: configuration),
+            for: .normal
+        )
+        next.accessibilityLabel = NSLocalizedString("NEXT_WORD")
+        next.addTarget(self, action: #selector(stepToNextWord), for: .touchUpInside)
+
+        let stack = UIStackView(arrangedSubviews: [previous, next])
+        stack.axis = .horizontal
+        stack.spacing = 8
+        stack.translatesAutoresizingMaskIntoConstraints = false
+
+        let container = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
+        container.layer.cornerRadius = 22
+        container.clipsToBounds = true
+        container.translatesAutoresizingMaskIntoConstraints = false
+        container.isHidden = true
+        container.contentView.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: container.contentView.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: container.contentView.trailingAnchor, constant: -16),
+            stack.topAnchor.constraint(equalTo: container.contentView.topAnchor, constant: 8),
+            stack.bottomAnchor.constraint(equalTo: container.contentView.bottomAnchor, constant: -8),
+            previous.widthAnchor.constraint(equalToConstant: 22),
+            next.widthAnchor.constraint(equalToConstant: 22)
+        ])
+        return container
+    }()
 
     private lazy var dictionaryCoordinator = ReaderDictionaryCoordinator(owner: self)
 
@@ -326,6 +373,7 @@ final class ScreenshotLookupViewController: UIViewController {
         view.addSubview(closeButton)
         view.addSubview(settingsButton)
         view.addSubview(titleChip)
+        view.addSubview(wordStepper)
         stateController.didMove(toParent: self)
 
         let frameGuide = scrollView.frameLayoutGuide
@@ -344,6 +392,14 @@ final class ScreenshotLookupViewController: UIViewController {
             imageView.bottomAnchor.constraint(equalTo: contentGuide.bottomAnchor),
             imageView.widthAnchor.constraint(equalTo: frameGuide.widthAnchor),
             imageView.heightAnchor.constraint(equalTo: frameGuide.heightAnchor),
+
+            // fixed to the bottom safe area, so the popup moving or changing size never moves it
+            wordStepper.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            wordStepper.bottomAnchor.constraint(
+                equalTo: view.safeAreaLayoutGuide.bottomAnchor,
+                constant: -12
+            ),
+            wordStepper.heightAnchor.constraint(equalToConstant: 44),
 
             closeButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
             closeButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
@@ -414,9 +470,24 @@ final class ScreenshotLookupViewController: UIViewController {
         scrollView.setZoomScale(1, animated: false)
         imageView.image = image
         imageView.accessibilityLabel = nil
+        // a new image means the last word's position means nothing any more
+        lastLookup = nil
+        wordStepper.isHidden = true
         showImage()
 
         runAnalysis()
+    }
+
+    /// Enables each chevron only when there is a character to step onto.
+    private func updateStepperButtons() {
+        guard let lastLookup, let stack = wordStepper.contentView.subviews.first as? UIStackView else {
+            return
+        }
+        stack.arrangedSubviews.first?.isUserInteractionEnabled = lastLookup.start > 0
+        stack.arrangedSubviews.first?.alpha = lastLookup.start > 0 ? 1 : 0.35
+        let hasNext = lastLookup.start + lastLookup.length < lastLookup.result.windowRects.count
+        stack.arrangedSubviews.last?.isUserInteractionEnabled = hasNext
+        stack.arrangedSubviews.last?.alpha = hasNext ? 1 : 0.35
     }
 
     // MARK: - OCR
@@ -488,9 +559,35 @@ final class ScreenshotLookupViewController: UIViewController {
     // MARK: - Lookup
 
     @objc private func handleTap(_ gestureRecognizer: UITapGestureRecognizer) {
+        lookup(at: gestureRecognizer.location(in: imageView))
+    }
+
+    @objc private func stepToPreviousWord() {
+        stepWord(by: -1)
+    }
+
+    @objc private func stepToNextWord() {
+        stepWord(by: 1)
+    }
+
+    /// Moves the anchor to the character before the current word, or the one after it, and runs the
+    /// same lookup a tap would. The covering rule then resolves whichever word starts there.
+    private func stepWord(by direction: Int) {
+        guard let lastLookup, recognizer != nil else { return }
+        let target = direction > 0
+            ? lastLookup.start + lastLookup.length
+            : lastLookup.start - 1
+
+        // the window rects are in view space, the hit test wants image view space
+        let rects = lastLookup.result.windowRects
+        guard target >= 0, target < rects.count else { return }
+        let inView = CGPoint(x: rects[target].midX, y: rects[target].midY)
+        lookup(at: imageView.convert(inView, from: view))
+    }
+
+    private func lookup(at point: CGPoint) {
         guard let image = imageView.image, let recognizer else { return }
 
-        let point = gestureRecognizer.location(in: imageView)
         guard var result = recognizer.findText(at: point, in: imageView, imageSize: image.size) else {
             return
         }
@@ -519,6 +616,12 @@ final class ScreenshotLookupViewController: UIViewController {
             page: 0
         )
         showTrace(ReaderDictionaryCoordinator.lastLookupTrace)
+
+        if let match = dictionaryCoordinator.lastMatch {
+            lastLookup = (result, match.start, match.length)
+            wordStepper.isHidden = false
+            updateStepperButtons()
+        }
     }
 
     // MARK: - Trace

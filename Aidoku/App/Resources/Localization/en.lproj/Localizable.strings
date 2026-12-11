@@ -640,6 +640,8 @@
 "IMPORT_DICTIONARY" = "Import Dictionary";
 "PROFILE_NEW_FOOTER" = "Starts with every dictionary already tagged for this language. Switch individual ones off in the editor.";
 "SHOW_LOOKUP_TRACE" = "Show Lookup Trace";
+"PREVIOUS_WORD" = "Previous Word";
+"NEXT_WORD" = "Next Word";
 "PROFILES_FOOTER" = "Tap a profile to use it. Tap the info button to edit it.";
 "PROFILE_IN_USE" = "In use";
 "USE_THIS_PROFILE" = "Use This Profile";
