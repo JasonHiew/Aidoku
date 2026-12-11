@@ -2,12 +2,19 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v19 - final)
+## Install this (v20 - final)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-38a0126.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-31bdd40.ipa`
 
-15,048,125 bytes, sha256 `622f94440c8fb7901e58b0ebda2fb4651e1dbe0f5c40e4be80b975a06cbac81e`, commit `38a0126`,
-CI run 48698368432, success. Mac compile gate at the same commit: `** BUILD SUCCEEDED **`.
+15,048,334 bytes, sha256 `7ebf2c1815b958b6c6d7c3d6f32d0f30f320b1276cfafea7794c948454e9ea73`, commit `31bdd40`,
+CI run 48747816280, success. The Mac peer was offline for this one, so CI was the compile check.
+
+### v20 - one profile for the reader and the lookup screen
+
+The reader called `performLookup` with no language and no titles, so its popup searched every
+installed dictionary and Japanese pages were answered by Chinese ones. The coordinator now falls back
+to the active profile when the caller passes neither, which leaves the reader's call sites untouched,
+and the reader's settings sheet carries the same profile picker as the lookup sheet.
 
 ### v19 - no guessed language
 
@@ -187,7 +194,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v19 | `38a0126` | no guessed language, Unspecified in the editor | `aidoku-ocr-38a0126.ipa` (only copy kept) |
+| v20 | `31bdd40` | reader follows the active profile | `aidoku-ocr-31bdd40.ipa` (only copy kept) |
+| v19 | `38a0126` | no guessed language, Unspecified in the editor | deleted 9 Dec |
 | v18 | `6285218` | profile family repair, retag reconcile, frequency filter | deleted 9 Dec |
 | v17 | `5426ca5` | stepper above the popup, glass capsules | deleted 9 Dec |
 | v16 | `77b5eb4` | tapped-copy highlight, word stepper | deleted 9 Dec |
