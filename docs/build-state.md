@@ -2,13 +2,19 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v16 - final)
+## Install this (v17 - final)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-77b5eb4.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-5426ca5.ipa`
 
-15,043,866 bytes, sha256 `3d0927052c50bb1fa97e5cbdecbc9d4380b34037d9ff8657055f5325a6ed5a15`, commit `77b5eb4`,
-CI run 48684774838, success. Mac compile gate at the same commit: `** BUILD SUCCEEDED **`, no warnings
-in the touched files.
+15,041,119 bytes, sha256 `1cf28c2eeba5fbb8f7ba0717a6e786755502c8f64fa367d351b711582d0d147f`, commit `5426ca5`,
+CI run 48687548747, success. Mac compile gate at the same commit: `** BUILD SUCCEEDED **`.
+
+### v17 - the stepper the popup cannot swallow
+
+The popup is hosted in a transparent full-screen container added above the screen and it reads any
+tap as outside, so the first press on a stepper button only dismissed it. The stepper is raised above
+the popup on every layout, and it is two 44 point Liquid Glass capsules with 12 points between them,
+the same material as the close and settings buttons, instead of one blurred bar with 22 point targets.
 
 ### v16 - the tapped copy, and word stepping
 
@@ -157,7 +163,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v16 | `77b5eb4` | tapped-copy highlight, word stepper | `aidoku-ocr-77b5eb4.ipa` (only copy kept) |
+| v17 | `5426ca5` | stepper above the popup, glass capsules | `aidoku-ocr-5426ca5.ipa` (only copy kept) |
+| v16 | `77b5eb4` | tapped-copy highlight, word stepper | deleted 9 Dec |
 | v15 | `4f5360e` | Wi-Fi settings pattern for profile rows | deleted 9 Dec |
 | v14 | `a063140` | branch-wide review fixes | deleted 9 Dec |
 | v13 | `237bede` | dictionary profiles with per-profile dictionaries | deleted 9 Dec |
