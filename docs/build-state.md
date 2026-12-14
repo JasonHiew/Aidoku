@@ -2,13 +2,18 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v21 - final)
+## Install this (v22 - final)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-cf4e994.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-e28ecde.ipa`
 
-15,048,674 bytes, sha256 `e0283df507dc2a0a6950c943123fe0d6154b2b8ceb844c57ebfc33227c5398b4`, commit `cf4e994`,
-CI run 49238837542, success. The first run failed on Actions billing; the repo was made public and the
-run rerun.
+15,048,887 bytes, sha256 `921de5059ac712b282c279acac356335f2597363ba2a75189596c5cb814b9fd1`, commit `e28ecde`,
+CI run 49363149898, success. The repo is public now, so Actions minutes are free.
+
+### v22 - a pitch accent dictionary in the recommended list
+
+Wadoku Pitch Accent (`classicsc/wadoku-pitch-dictionary-for-yomitan`) publishes a Yomitan index with a
+download URL, so the recommended list's existing download path installs it as a pitch dictionary in
+one tap. Kanjium has a valid zip but no index JSON, so it is not offered there.
 
 ### v21 - pitch and frequency data survive a profile
 
@@ -202,7 +207,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v21 | `cf4e994` | pitch and frequency data kept with a profile active | `aidoku-ocr-cf4e994.ipa` (only copy kept) |
+| v22 | `e28ecde` | Wadoku pitch accent in recommended dictionaries | `aidoku-ocr-e28ecde.ipa` (only copy kept) |
+| v21 | `cf4e994` | pitch and frequency data kept with a profile active | deleted 9 Dec |
 | v20 | `31bdd40` | reader follows the active profile | deleted 9 Dec |
 | v19 | `38a0126` | no guessed language, Unspecified in the editor | deleted 9 Dec |
 | v18 | `6285218` | profile family repair, retag reconcile, frequency filter | deleted 9 Dec |
