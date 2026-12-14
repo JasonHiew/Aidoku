@@ -698,6 +698,14 @@ private struct DictionaryRecommendedListView: View {
                 indexUrl: "https://api.jiten.moe/api/frequency-list/index",
                 homepageUrl: "https://jiten.moe/other"
             )
+        ]),
+        (.pitch, [
+            .init(
+                name: "Wadoku Pitch Accent",
+                description: "Pitch accent data from the Wadoku Japanese-German dictionary, converted for Yomitan. Free for private use.",
+                indexUrl: "https://github.com/classicsc/wadoku-pitch-dictionary-for-yomitan/releases/latest/download/index.json",
+                homepageUrl: "https://github.com/classicsc/wadoku-pitch-dictionary-for-yomitan"
+            )
         ])
     ]
 
