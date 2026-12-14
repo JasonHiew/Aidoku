@@ -2,12 +2,20 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v20 - final)
+## Install this (v21 - final)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-31bdd40.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-cf4e994.ipa`
 
-15,048,334 bytes, sha256 `7ebf2c1815b958b6c6d7c3d6f32d0f30f320b1276cfafea7794c948454e9ea73`, commit `31bdd40`,
-CI run 48747816280, success. The Mac peer was offline for this one, so CI was the compile check.
+15,048,674 bytes, sha256 `e0283df507dc2a0a6950c943123fe0d6154b2b8ceb844c57ebfc33227c5398b4`, commit `cf4e994`,
+CI run 49238837542, success. The first run failed on Actions billing; the repo was made public and the
+run rerun.
+
+### v21 - pitch and frequency data survive a profile
+
+A profile lists term dictionaries only, so filtering the pitch and frequency blocks by those titles
+hid every pitch accent and frequency rank whenever a profile was active. They come from their own
+dictionaries and are left alone. Pitch accent itself needs no code: importing a Yomitan-format pitch
+dictionary adds it to the Pitch Dictionaries section and the popup renders the mora chart.
 
 ### v20 - one profile for the reader and the lookup screen
 
@@ -194,7 +202,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v20 | `31bdd40` | reader follows the active profile | `aidoku-ocr-31bdd40.ipa` (only copy kept) |
+| v21 | `cf4e994` | pitch and frequency data kept with a profile active | `aidoku-ocr-cf4e994.ipa` (only copy kept) |
+| v20 | `31bdd40` | reader follows the active profile | deleted 9 Dec |
 | v19 | `38a0126` | no guessed language, Unspecified in the editor | deleted 9 Dec |
 | v18 | `6285218` | profile family repair, retag reconcile, frequency filter | deleted 9 Dec |
 | v17 | `5426ca5` | stepper above the popup, glass capsules | deleted 9 Dec |
