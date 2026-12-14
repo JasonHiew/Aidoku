@@ -543,12 +543,11 @@ struct PopupView: View {
             // a result whose glossaries were all filtered out has nothing to show
             guard !glossaries.isEmpty else { continue }
 
+            // frequency and pitch data come from their own dictionaries, which a profile does not
+            // list: a profile's titles are term dictionaries, so filtering these by them would hide
+            // every pitch accent and frequency rank as soon as a profile was active
             var frequencies: [[String: Any]] = []
             for frequency in result.term.frequencies {
-                if let allowedKeys,
-                   !allowedKeys.contains(LookupEngine.dictionaryKey(String(frequency.dict_name))) {
-                    continue
-                }
                 var frequencyTags: [[String: Any]] = []
                 for frequencyTag in frequency.frequencies {
                     frequencyTags.append([
@@ -564,10 +563,6 @@ struct PopupView: View {
 
             var pitches: [[String: Any]] = []
             for pitchEntry in result.term.pitches {
-                if let allowedKeys,
-                   !allowedKeys.contains(LookupEngine.dictionaryKey(String(pitchEntry.dict_name))) {
-                    continue
-                }
                 var accents: [[String: Any]] = []
                 var seen: Set<String> = []
                 var transcriptions: [String] = []
