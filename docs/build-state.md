@@ -2,12 +2,19 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v22 - final)
+## Install this (v23 - final)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-e28ecde.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-7be1985.ipa`
 
-15,048,887 bytes, sha256 `921de5059ac712b282c279acac356335f2597363ba2a75189596c5cb814b9fd1`, commit `e28ecde`,
-CI run 49363149898, success. The repo is public now, so Actions minutes are free.
+15,049,315 bytes, sha256 `6815acff0879758a3406ebd8195c792f2bf6358c282ccb62a9aa0669e98baeff`, commit `7be1985`,
+CI run 49454181716, success.
+
+### v23 - a pitch accent drawn as a kana dot graph
+
+The popup's pitch row was the Yomitan overline style with a [n] label, hard to read beside the word.
+Each accent is now the Jiten-style graph: dots at the high and low levels with the connecting line,
+the downstep ring, the kana under every mora, and the accent number with its category (平板, 頭高,
+中高, 尾高, 起伏). Rendered and checked headlessly in Chromium before the build.
 
 ### v22 - a pitch accent dictionary in the recommended list
 
@@ -207,7 +214,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v22 | `e28ecde` | Wadoku pitch accent in recommended dictionaries | `aidoku-ocr-e28ecde.ipa` (only copy kept) |
+| v23 | `7be1985` | pitch accent dot graph with kana | `aidoku-ocr-7be1985.ipa` (only copy kept) |
+| v22 | `e28ecde` | Wadoku pitch accent in recommended dictionaries | deleted 9 Dec |
 | v21 | `cf4e994` | pitch and frequency data kept with a profile active | deleted 9 Dec |
 | v20 | `31bdd40` | reader follows the active profile | deleted 9 Dec |
 | v19 | `38a0126` | no guessed language, Unspecified in the editor | deleted 9 Dec |
