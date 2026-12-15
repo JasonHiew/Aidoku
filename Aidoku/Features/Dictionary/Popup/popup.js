@@ -1230,8 +1230,8 @@ function createPronunciationGraph(morae, pitchPositions, showKana = false) {
     const svgns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgns, 'svg');
     svg.setAttribute('xmlns', svgns);
-    const height = showKana ? 150 : 100;
-    svg.setAttribute('style', `display:inline-block;vertical-align:middle;height:${showKana ? 2.4 : 1.5}em;`);
+    const height = showKana ? 165 : 100;
+    svg.setAttribute('style', `display:inline-block;vertical-align:middle;height:${showKana ? 2.6 : 1.5}em;`);
     svg.setAttribute('focusable', 'false');
     svg.setAttribute('viewBox', `0 0 ${50 * (ii + 1)} ${height}`);
 
@@ -1314,9 +1314,9 @@ function createPronunciationGraph(morae, pitchPositions, showKana = false) {
         for (let i = 0; i < ii; ++i) {
             const label = document.createElementNS(svgns, 'text');
             label.setAttribute('x', `${i * 50 + 25}`);
-            label.setAttribute('y', '140');
+            label.setAttribute('y', '150');
             label.setAttribute('text-anchor', 'middle');
-            label.setAttribute('style', 'fill:currentColor;font-size:42px;font-family:inherit;');
+            label.setAttribute('style', 'fill:currentColor;font-size:52px;font-family:inherit;');
             label.textContent = morae[i];
             svg.appendChild(label);
         }

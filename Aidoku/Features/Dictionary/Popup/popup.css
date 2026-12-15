@@ -445,6 +445,7 @@ a {
 }
 
 .pitch-entries > li {
+    list-style: none;
     display: inline-flex;
     align-items: center;
     gap: calc(4px * var(--popup-scale));
