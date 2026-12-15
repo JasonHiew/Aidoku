@@ -1147,6 +1147,14 @@ function isVerbOrAdjective(rules) {
 }
 
 // https://github.com/yomidevs/yomitan/blob/c0c3702963c22e0f39fdd2f03deef6b15558a7f5/ext/js/language/ja/japanese.js#L367
+const PITCH_CATEGORY_LABELS = {
+    heiban: '平板',
+    atamadaka: '頭高',
+    nakadaka: '中高',
+    odaka: '尾高',
+    kifuku: '起伏'
+};
+
 function getPitchCategory(text, pitchAccentValue, isVerbOrAdjective) {
     const pitchAccentDownstepPosition = typeof pitchAccentValue === 'string' ? getDownstepPositions(pitchAccentValue)[0] : pitchAccentValue;
     if (pitchAccentDownstepPosition === 0) {
@@ -1216,16 +1224,16 @@ function createPitchHtml(reading, pitchValue, nasalPositions = [], devoicePositi
 
 // https://github.com/yomidevs/yomitan/blob/d9c3c4d09e6ccf62f4e0fa3cd32abef17b5b4084/ext/js/display/pronunciation-generator.js#L115
 // https://github.com/yomidevs/yomitan/blob/d9c3c4d09e6ccf62f4e0fa3cd32abef17b5b4084/ext/css/display-pronunciation.css#L101
-function createPronunciationGraph(morae, pitchPositions) {
+function createPronunciationGraph(morae, pitchPositions, showKana = false) {
     const ii = morae.length;
 
     const svgns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgns, 'svg');
     svg.setAttribute('xmlns', svgns);
-    //
-    svg.setAttribute('style', 'display:inline-block;vertical-align:middle;height:1.5em;');
+    const height = showKana ? 150 : 100;
+    svg.setAttribute('style', `display:inline-block;vertical-align:middle;height:${showKana ? 2.4 : 1.5}em;`);
     svg.setAttribute('focusable', 'false');
-    svg.setAttribute('viewBox', `0 0 ${50 * (ii + 1)} 100`);
+    svg.setAttribute('viewBox', `0 0 ${50 * (ii + 1)} ${height}`);
 
     if (ii <= 0) { return svg; }
 
@@ -1300,6 +1308,20 @@ function createPronunciationGraph(morae, pitchPositions) {
     path2.setAttribute('style', 'fill:none;stroke-width:5;stroke:currentColor;stroke-dasharray:5 5;');
     path2.setAttribute('d', `M${pathPoints.join(' L')}`);
 
+    if (showKana) {
+        // the kana sit under the dots, the way Jiten draws a pitch accent: the graph alone is hard
+        // to read against the reading string printed beside it
+        for (let i = 0; i < ii; ++i) {
+            const label = document.createElementNS(svgns, 'text');
+            label.setAttribute('x', `${i * 50 + 25}`);
+            label.setAttribute('y', '140');
+            label.setAttribute('text-anchor', 'middle');
+            label.setAttribute('style', 'fill:currentColor;font-size:42px;font-family:inherit;');
+            label.textContent = morae[i];
+            svg.appendChild(label);
+        }
+    }
+
     return svg;
 }
 
@@ -1310,11 +1332,14 @@ function createPitchGroup(pitchData, reading) {
     ]));
 
     const list = el('ul', { className: 'pitch-entries' });
+    const morae = getKanaMorae(reading);
     pitchData.pitches.forEach((accent) => {
         const li = el('li');
         const downsteps = typeof accent.position === 'string' ? getDownstepPositions(accent.position) : accent.position;
-        li.appendChild(createPitchHtml(reading, accent.position, accent.nasal, accent.devoice));
-        li.appendChild(document.createTextNode(` [${downsteps}]`));
+        li.appendChild(createPronunciationGraph(morae, accent.position, true));
+        const category = getPitchCategory(reading, accent.position, false);
+        const label = `[${downsteps}]${category ? ' ' + (PITCH_CATEGORY_LABELS[category] || category) : ''}`;
+        li.appendChild(el('span', { className: 'pitch-accent-label', textContent: label }));
         list.appendChild(li);
     });
     pitchData.transcriptions.forEach((transcription) => {

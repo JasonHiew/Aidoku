@@ -430,10 +430,30 @@ a {
     border-radius: calc(4px * var(--popup-scale));
 }
 
+.pitch-group {
+    margin-top: calc(4px * var(--popup-scale));
+}
+
 .pitch-entries {
-    list-style: circle inside;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(4px * var(--popup-scale)) calc(14px * var(--popup-scale));
     margin: calc(2px * var(--popup-scale)) 0 0 0;
     padding: 0;
+}
+
+.pitch-entries > li {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(4px * var(--popup-scale));
+    white-space: nowrap;
+}
+
+.pitch-accent-label {
+    font-size: calc(11px * var(--popup-scale));
+    opacity: 0.75;
 }
 
 .pronunciation-text {
