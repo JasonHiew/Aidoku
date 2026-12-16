@@ -2,12 +2,23 @@
 
 Updated 2026-12-08 18:45 MYT.
 
-## Install this (v23 - final)
+## Install this (v24 - final)
 
-`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-7be1985.ipa`
+`https://dokku.tail3360e.ts.net:8443/static/aidoku-ocr-58bd151.ipa`
 
-15,049,315 bytes, sha256 `6815acff0879758a3406ebd8195c792f2bf6358c282ccb62a9aa0669e98baeff`, commit `7be1985`,
-CI run 49454181716, success.
+15,051,281 bytes, sha256 `03eefd6132089c713c046c0f2592de0a062dc703a255e4fc9c2bec3899e9cfe5`, commit `58bd151`,
+CI run 49741316244, success.
+
+### v24 - the word stepper in the reader
+
+`WordStepperControl` is shared by the lookup screen and the reader. In the reader it sits at the
+bottom centre above the safe area, steps to the word before or after the tapped one through the same
+window (converted to the reader's coordinates in both the paged and webtoon views), and hides when
+the popup is dismissed or in text overlay mode, which hands over no window geometry.
+
+Swift availability bites twice in this file: a stored property cannot be `@available(iOS 18.0, *)`,
+and a property initializer cannot call an iOS 18 function. The stepper is held as `UIView` and built
+inside its lazy initializer behind `guard #available(iOS 18.0, *)`.
 
 ### v23 - a pitch accent drawn as a kana dot graph
 
@@ -214,7 +225,8 @@ dictionaries answering once their tags are set.
 
 | version | commit | what | IPA |
 |---|---|---|---|
-| v23 | `7be1985` | pitch accent dot graph with kana | `aidoku-ocr-7be1985.ipa` (only copy kept) |
+| v24 | `58bd151` | word stepper in the reader | `aidoku-ocr-58bd151.ipa` (only copy kept) |
+| v23 | `7be1985` | pitch accent dot graph with kana | deleted 16 Dec |
 | v22 | `e28ecde` | Wadoku pitch accent in recommended dictionaries | deleted 9 Dec |
 | v21 | `cf4e994` | pitch and frequency data kept with a profile active | deleted 9 Dec |
 | v20 | `31bdd40` | reader follows the active profile | deleted 9 Dec |
