@@ -54,19 +54,14 @@ class ReaderViewController: BaseObservingViewController {
     private lazy var dictionaryCoordinator = ReaderDictionaryCoordinator(owner: self)
 
     /// The previous and next word buttons, drawn over the page in a fixed place while a dictionary
-    /// popup is open in the reader.
-    @available(iOS 18.0, *)
-    private lazy var wordStepper: WordStepperControl = {
-        let stepper = WordStepperControl()
-        stepper.onPrevious = { [weak self] in self?.stepDictionaryWord(by: -1) }
-        stepper.onNext = { [weak self] in self?.stepDictionaryWord(by: 1) }
-        return stepper
-    }()
+    /// popup is open in the reader. Typed as `UIView` because a stored property cannot carry
+    /// `@available` and `WordStepperControl` is iOS 18 only; the concrete control is made in
+    /// `makeWordStepper()`.
+    private lazy var wordStepper: UIView = makeWordStepper()
 
-    /// The lookup the stepper walks around: the result the tap produced and where its winning word
-    /// sits among the window characters.
-    @available(iOS 18.0, *)
-    private var lastDictionaryLookup: (result: TextRecognizer.Result, start: Int, length: Int)?
+    /// The lookup the stepper walks around: where its winning word sits among the window characters
+    /// and the window's rects. Plain types, so the property needs no availability.
+    private var lastDictionaryLookup: (start: Int, length: Int, rects: [CGRect])?
     private var _dictionaryLongPressSelection: Any?
     @available(iOS 18.0, *)
     private var dictionaryLongPressSelection: TextRecognizer.Result? {
@@ -1555,6 +1550,14 @@ extension ReaderViewController {
     // MARK: - Word stepping
 
     @available(iOS 18.0, *)
+    private func makeWordStepper() -> UIView {
+        let stepper = WordStepperControl()
+        stepper.onPrevious = { [weak self] in self?.stepDictionaryWord(by: -1) }
+        stepper.onNext = { [weak self] in self?.stepDictionaryWord(by: 1) }
+        return stepper
+    }
+
+    @available(iOS 18.0, *)
     private func configureDictionaryWordStepper() {
         let stepper = wordStepper
         view.addSubview(stepper)
@@ -1586,7 +1589,7 @@ extension ReaderViewController {
             // the stepper indexes the window's rects; a plain lookup reports the match inside the
             // slice, which starts at the tap's offset in the window
             let base = usesWindow ? 0 : result.windowAnchor
-            lastDictionaryLookup = (result, base + match.start, match.length)
+            lastDictionaryLookup = (base + match.start, match.length, result.windowRects)
             wordStepper.isHidden = false
             updateDictionaryWordStepper()
             view.bringSubviewToFront(wordStepper)
@@ -1603,8 +1606,8 @@ extension ReaderViewController {
             return
         }
         let target = direction > 0 ? last.start + last.length : last.start - 1
-        let rects = last.result.windowRects
-        guard target >= 0, target < rects.count else { return }
+        guard target >= 0, target < last.rects.count else { return }
+        let rects = last.rects
         let point = CGPoint(x: rects[target].midX, y: rects[target].midY)
         guard let next = reader.recognizedText(at: point) else { return }
         performDictionaryLookup(next, page: currentPage)
@@ -1616,9 +1619,9 @@ extension ReaderViewController {
             wordStepper.isHidden = true
             return
         }
-        wordStepper.setEnabled(
+        (wordStepper as? WordStepperControl)?.setEnabled(
             previous: last.start > 0,
-            next: last.start + last.length < last.result.windowRects.count
+            next: last.start + last.length < last.rects.count
         )
     }
 
