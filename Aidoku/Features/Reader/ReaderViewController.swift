@@ -52,6 +52,21 @@ class ReaderViewController: BaseObservingViewController {
 
     // Dictionary popup state
     private lazy var dictionaryCoordinator = ReaderDictionaryCoordinator(owner: self)
+
+    /// The previous and next word buttons, drawn over the page in a fixed place while a dictionary
+    /// popup is open in the reader.
+    @available(iOS 18.0, *)
+    private lazy var wordStepper: WordStepperControl = {
+        let stepper = WordStepperControl()
+        stepper.onPrevious = { [weak self] in self?.stepDictionaryWord(by: -1) }
+        stepper.onNext = { [weak self] in self?.stepDictionaryWord(by: 1) }
+        return stepper
+    }()
+
+    /// The lookup the stepper walks around: the result the tap produced and where its winning word
+    /// sits among the window characters.
+    @available(iOS 18.0, *)
+    private var lastDictionaryLookup: (result: TextRecognizer.Result, start: Int, length: Int)?
     private var _dictionaryLongPressSelection: Any?
     @available(iOS 18.0, *)
     private var dictionaryLongPressSelection: TextRecognizer.Result? {
@@ -268,6 +283,9 @@ class ReaderViewController: BaseObservingViewController {
         }
         configureDictionaryLookupGesture()
         configureDictionaryOverlayInteractionMode()
+        if #available(iOS 18.0, *) {
+            configureDictionaryWordStepper()
+        }
 
         // bar toggle tap gesture
         configureBarToggleTapGestures()
@@ -1302,13 +1320,7 @@ extension ReaderViewController: @MainActor ReaderHoldingDelegate {
                     selection = reader.recognizedText(at: point)
                 }
                 if let selection {
-                    _ = dictionaryCoordinator.performLookup(
-                        text: selection.text,
-                        contextText: selection.fullText,
-                        anchorRect: selection.charRect,
-                        charRects: selection.charRects,
-                        page: currentPage
-                    )
+                    performDictionaryLookup(selection, page: currentPage)
                 }
 
             default:
@@ -1363,6 +1375,7 @@ extension ReaderViewController {
         // dismiss dictionary popup if visible
         if #available(iOS 18.0, *), dictionaryCoordinator.isPopupVisible {
             dictionaryCoordinator.dismissAllPopups()
+            hideDictionaryWordStepper()
             return
         }
 
@@ -1390,13 +1403,7 @@ extension ReaderViewController {
             LookupEngine.shared.isReady
         {
             if let result = reader.recognizedText(at: point) {
-                if dictionaryCoordinator.performLookup(
-                    text: result.text,
-                    contextText: result.fullText,
-                    anchorRect: result.charRect,
-                    charRects: result.charRects,
-                    page: currentPage
-                ).openedPopup {
+                if performDictionaryLookup(result, page: currentPage) {
                     return
                 }
             }
@@ -1545,10 +1552,89 @@ extension ReaderViewController {
         reader.setDictionaryOverlayInteractionMode(mode)
     }
 
+    // MARK: - Word stepping
+
+    @available(iOS 18.0, *)
+    private func configureDictionaryWordStepper() {
+        let stepper = wordStepper
+        view.addSubview(stepper)
+        NSLayoutConstraint.activate([
+            stepper.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            stepper.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12)
+        ])
+    }
+
+    /// Runs the lookup for a tapped result and remembers the window it came from, so the stepper
+    /// can move to the word before or after it in the same line. Mirrors the screenshot screen:
+    /// Chinese and Cantonese lookups use the widened window, Japanese keeps the plain slice.
+    @available(iOS 18.0, *)
+    @discardableResult
+    private func performDictionaryLookup(_ result: TextRecognizer.Result, page: Int) -> Bool {
+        let language = DictionaryProfileStore.shared.active?.language
+            ?? AppSettings.dictionary.lookupLanguage.get()
+        let usesWindow = language.family != .japanese
+        let opened = dictionaryCoordinator.performLookup(
+            text: usesWindow ? result.lookupWindow : result.text,
+            anchorOffset: usesWindow ? result.windowAnchor : 0,
+            usesWindow: usesWindow,
+            contextText: result.fullText,
+            anchorRect: result.charRect,
+            charRects: usesWindow ? result.windowRects : result.charRects,
+            page: page
+        ).openedPopup
+        if opened, let match = dictionaryCoordinator.lastMatch {
+            // the stepper indexes the window's rects; a plain lookup reports the match inside the
+            // slice, which starts at the tap's offset in the window
+            let base = usesWindow ? 0 : result.windowAnchor
+            lastDictionaryLookup = (result, base + match.start, match.length)
+            wordStepper.isHidden = false
+            updateDictionaryWordStepper()
+            view.bringSubviewToFront(wordStepper)
+        }
+        return opened
+    }
+
+    @available(iOS 18.0, *)
+    private func stepDictionaryWord(by direction: Int) {
+        guard
+            let last = lastDictionaryLookup,
+            let reader = reader as? ReaderDictionaryReader
+        else {
+            return
+        }
+        let target = direction > 0 ? last.start + last.length : last.start - 1
+        let rects = last.result.windowRects
+        guard target >= 0, target < rects.count else { return }
+        let point = CGPoint(x: rects[target].midX, y: rects[target].midY)
+        guard let next = reader.recognizedText(at: point) else { return }
+        performDictionaryLookup(next, page: currentPage)
+    }
+
+    @available(iOS 18.0, *)
+    private func updateDictionaryWordStepper() {
+        guard let last = lastDictionaryLookup else {
+            wordStepper.isHidden = true
+            return
+        }
+        wordStepper.setEnabled(
+            previous: last.start > 0,
+            next: last.start + last.length < last.result.windowRects.count
+        )
+    }
+
+    @available(iOS 18.0, *)
+    private func hideDictionaryWordStepper() {
+        lastDictionaryLookup = nil
+        wordStepper.isHidden = true
+    }
+
     private func configureDictionaryOverlayTapHandler() {
         guard #available(iOS 18.0, *), let reader = reader as? ReaderDictionaryReader else { return }
         reader.setDictionaryOverlayTapHandler { [weak self] text, contextText, rect, charRects in
             guard let self, AppSettings.dictionary.textOverlayMode.get() else { return }
+            if #available(iOS 18.0, *) {
+                hideDictionaryWordStepper()
+            }
             _ = dictionaryCoordinator.performLookup(
                 text: text,
                 contextText: contextText,

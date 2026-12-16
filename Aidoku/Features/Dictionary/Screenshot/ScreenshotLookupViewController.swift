@@ -62,29 +62,14 @@ final class ScreenshotLookupViewController: UIViewController {
         languageOverride ?? lookupProfile?.language ?? AppSettings.dictionary.lookupLanguage.get()
     }
 
-    /// Steps to the previous and next word. Two Liquid Glass capsule buttons, the same material as
-    /// the close and settings chrome, in a fixed place at the bottom of the screen: the popup moves
-    /// and resizes, this does not.
-    private lazy var wordStepper: UIStackView = {
-        let stack = UIStackView(arrangedSubviews: [previousWordButton, nextWordButton])
-        stack.axis = .horizontal
-        stack.spacing = 12
-        stack.isHidden = true
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        return stack
+    /// Steps to the previous and next word, in a fixed place at the bottom of the screen: the popup
+    /// moves and resizes, this does not.
+    private lazy var wordStepper: WordStepperControl = {
+        let stepper = WordStepperControl()
+        stepper.onPrevious = { [weak self] in self?.stepWord(by: -1) }
+        stepper.onNext = { [weak self] in self?.stepWord(by: 1) }
+        return stepper
     }()
-
-    private lazy var previousWordButton: UIButton = makeChromeButton(
-        systemName: "chevron.backward",
-        label: NSLocalizedString("PREVIOUS_WORD"),
-        action: #selector(stepToPreviousWord)
-    )
-
-    private lazy var nextWordButton: UIButton = makeChromeButton(
-        systemName: "chevron.forward",
-        label: NSLocalizedString("NEXT_WORD"),
-        action: #selector(stepToNextWord)
-    )
 
     private lazy var dictionaryCoordinator = ReaderDictionaryCoordinator(owner: self)
 
@@ -379,11 +364,6 @@ final class ScreenshotLookupViewController: UIViewController {
                 equalTo: view.safeAreaLayoutGuide.bottomAnchor,
                 constant: -12
             ),
-            // 44 points is the smallest comfortable target; the glass capsule gives the visual size
-            previousWordButton.widthAnchor.constraint(equalToConstant: 44),
-            previousWordButton.heightAnchor.constraint(equalToConstant: 44),
-            nextWordButton.widthAnchor.constraint(equalToConstant: 44),
-            nextWordButton.heightAnchor.constraint(equalToConstant: 44),
 
             closeButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
             closeButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
@@ -471,11 +451,9 @@ final class ScreenshotLookupViewController: UIViewController {
     private func updateStepperButtons() {
         guard let lastLookup else { return }
         let hasPrevious = lastLookup.start > 0
-        previousWordButton.isEnabled = hasPrevious
-        previousWordButton.alpha = hasPrevious ? 1 : 0.5
+
         let hasNext = lastLookup.start + lastLookup.length < lastLookup.result.windowRects.count
-        nextWordButton.isEnabled = hasNext
-        nextWordButton.alpha = hasNext ? 1 : 0.5
+        wordStepper.setEnabled(previous: hasPrevious, next: hasNext)
     }
 
     // MARK: - OCR
@@ -552,14 +530,6 @@ final class ScreenshotLookupViewController: UIViewController {
         lookup(at: gestureRecognizer.location(in: imageView))
     }
 
-    @objc private func stepToPreviousWord() {
-        stepWord(by: -1)
-    }
-
-    @objc private func stepToNextWord() {
-        stepWord(by: 1)
-    }
-
     /// Moves the anchor to the character before the current word, or the one after it, and runs the
     /// same lookup a tap would. The covering rule then resolves whichever word starts there.
     private func stepWord(by direction: Int) {
@@ -608,7 +578,10 @@ final class ScreenshotLookupViewController: UIViewController {
         showTrace(ReaderDictionaryCoordinator.lastLookupTrace)
 
         if let match = dictionaryCoordinator.lastMatch {
-            lastLookup = (result, match.start, match.length)
+            // the stepper indexes the window's rects; a plain lookup reports the match inside the
+            // slice, which starts at the tap's offset in the window
+            let base = usesWindow ? 0 : result.windowAnchor
+            lastLookup = (result, base + match.start, match.length)
             wordStepper.isHidden = false
             updateStepperButtons()
             // the popup sits in a transparent full-screen container added on top of everything, and

@@ -1204,6 +1204,7 @@ extension ReaderPagedViewController: @MainActor ReaderDictionaryReader {
             if var result = recognizer.findText(at: localPoint, in: pageView.imageView, imageSize: image.size) {
                 result.charRect = pageView.imageView.convert(result.charRect, to: view)
                 result.charRects = result.charRects.map { pageView.imageView.convert($0, to: view) }
+                result.windowRects = result.windowRects.map { pageView.imageView.convert($0, to: view) }
                 return result
             }
         }

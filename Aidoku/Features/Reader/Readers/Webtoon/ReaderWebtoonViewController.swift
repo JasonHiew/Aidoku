@@ -555,6 +555,7 @@ extension ReaderWebtoonViewController: ReaderDictionaryReader {
         if var result = recognizer.findText(at: localPoint, in: imageView, imageSize: image.size) {
             result.charRect = imageView.convert(result.charRect, to: view)
             result.charRects = result.charRects.map { imageView.convert($0, to: view) }
+            result.windowRects = result.windowRects.map { imageView.convert($0, to: view) }
             return result
         }
         return nil
