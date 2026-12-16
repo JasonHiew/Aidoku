@@ -55,9 +55,15 @@ class ReaderViewController: BaseObservingViewController {
 
     /// The previous and next word buttons, drawn over the page in a fixed place while a dictionary
     /// popup is open in the reader. Typed as `UIView` because a stored property cannot carry
-    /// `@available` and `WordStepperControl` is iOS 18 only; the concrete control is made in
-    /// `makeWordStepper()`.
-    private lazy var wordStepper: UIView = makeWordStepper()
+    /// `@available` and `WordStepperControl` is iOS 18 only, so the property is `UIView` and the
+    /// concrete control is built here behind an availability check.
+    private lazy var wordStepper: UIView = {
+        guard #available(iOS 18.0, *) else { return UIView() }
+        let stepper = WordStepperControl()
+        stepper.onPrevious = { [weak self] in self?.stepDictionaryWord(by: -1) }
+        stepper.onNext = { [weak self] in self?.stepDictionaryWord(by: 1) }
+        return stepper
+    }()
 
     /// The lookup the stepper walks around: where its winning word sits among the window characters
     /// and the window's rects. Plain types, so the property needs no availability.
@@ -1548,14 +1554,6 @@ extension ReaderViewController {
     }
 
     // MARK: - Word stepping
-
-    @available(iOS 18.0, *)
-    private func makeWordStepper() -> UIView {
-        let stepper = WordStepperControl()
-        stepper.onPrevious = { [weak self] in self?.stepDictionaryWord(by: -1) }
-        stepper.onNext = { [weak self] in self?.stepDictionaryWord(by: 1) }
-        return stepper
-    }
 
     @available(iOS 18.0, *)
     private func configureDictionaryWordStepper() {
